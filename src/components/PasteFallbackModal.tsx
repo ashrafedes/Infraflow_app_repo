@@ -42,6 +42,18 @@ export function PasteFallbackModal({
           autoFocus
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            // Insert a literal tab so TSV blocks can be typed without the
+            // Tab key moving focus out of the textarea.
+            if (e.key === 'Tab') {
+              e.preventDefault()
+              const el = e.currentTarget
+              const start = el.selectionStart
+              const next = el.value.slice(0, start) + '\t' + el.value.slice(el.selectionEnd)
+              setText(next)
+              requestAnimationFrame(() => el.setSelectionRange(start + 1, start + 1))
+            }
+          }}
           onPaste={(e) => {
             const pasted = e.clipboardData?.getData('text') ?? ''
             if (pasted) {

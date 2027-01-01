@@ -29,8 +29,10 @@ function nextTempId(): string {
   return `_new_${++tempIdCounter}`
 }
 
-// Paste fill order — follows the rendered column order.
-const PASTE_KEYS = ['item_number', 'short_description', 'long_description', 'category_id', 'project_id', 'uom', 'unit_cost', 'is_active']
+// Paste fill order — the documented data order shown in the Paste dialog
+// (Item # | Description | UOM | Unit Cost | Long Description), independent
+// of the rendered column order; extra pasted columns map to the fields after.
+const PASTE_KEYS = ['item_number', 'short_description', 'uom', 'unit_cost', 'long_description', 'category_id', 'project_id', 'is_active']
 
 export function MaterialsPage() {
   const { t } = useTranslation('materials')

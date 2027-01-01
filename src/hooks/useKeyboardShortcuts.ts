@@ -32,6 +32,9 @@ export interface KeyboardShortcutHandlers {
  * where global shortcuts should be suppressed.
  */
 function isInputFocused(): boolean {
+  // Any open dialog suppresses page-level shortcuts entirely — keys typed
+  // inside a modal (textarea, buttons, focus trap) must not fire shortcuts.
+  if (document.querySelector('[role="dialog"]')) return true
   const el = document.activeElement
   if (!el) return false
   const tag = el.tagName.toLowerCase()

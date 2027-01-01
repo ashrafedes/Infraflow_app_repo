@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Lock, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -20,6 +20,40 @@ export function Modal({
   children: ReactNode
   size?: 'sm' | 'md' | 'lg' | 'xl'
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null)
+
+  // Focus trap: keep Tab/Shift+Tab inside the dialog so keys typed in a
+  // dialog (e.g. Tab in the paste textarea) can never reach page buttons.
+  useEffect(() => {
+    if (!open) return
+    const el = dialogRef.current
+    if (!el) return
+    if (!el.contains(document.activeElement)) el.focus()
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return
+      const items = Array.from(
+        el.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((n) => !n.hasAttribute('disabled'))
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement as HTMLElement | null
+      if (e.shiftKey) {
+        if (!active || active === first || !el.contains(active)) {
+          e.preventDefault()
+          last.focus()
+        }
+      } else if (!active || active === last || !el.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [open])
+
   if (!open) return null
 
   const sizeClass = {
@@ -32,7 +66,11 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className={cn('w-full rounded-xl bg-white shadow-xl', sizeClass)}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        className={cn('w-full rounded-xl bg-white shadow-xl outline-none', sizeClass)}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-gray-200 px-6 py-4">
@@ -319,6 +357,8 @@ export function SideDrawer({
     <div className="fixed inset-x-0 bottom-0 top-14 z-40 flex justify-end" onClick={onClose}>
       <div className="absolute inset-0 bg-black/30" />
       <div
+        role="dialog"
+        aria-modal="true"
         className={cn(
           'relative h-full w-full overflow-y-auto bg-white shadow-xl transition-transform',
           widthClass

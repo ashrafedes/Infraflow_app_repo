@@ -1281,7 +1281,7 @@ export function NewMovementPage() {
       {/* Unsaved changes blocker dialog */}
       {blocker?.state === 'blocked' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => blocker.reset?.()}>
-          <div className="rounded-xl bg-white p-6 shadow-xl max-w-md" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" className="rounded-xl bg-white p-6 shadow-xl max-w-md" onClick={(e) => e.stopPropagation()}>
             <h3 className="text-lg font-semibold mb-2">{t('movements:new.unsavedChanges')}</h3>
             <p className="text-sm text-gray-600 mb-4">{t('movements:new.unsavedChangesMessage')}</p>
             <div className="flex justify-end gap-3">
