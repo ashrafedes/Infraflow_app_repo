@@ -33,11 +33,12 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState({ paid_at: new Date().toISOString().slice(0, 10), amount: '', reference: '', note: '' })
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!workOrder.contractor_id || !workOrder.contract_id) {
-      setPayments([]); setContract(null); setPayable(null)
+      setPayments([]); setContract(null); setPayable(null); setLoading(false)
       return
     }
     const [pays, con, prices, abItems, inv] = await Promise.all([
@@ -48,7 +49,7 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
       supabase.from('invoices').select('total, status').eq('work_order_id', workOrder.id).maybeSingle(),
     ])
     const err = pays.error ?? con.error ?? prices.error ?? abItems.error ?? inv.error
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setLoading(false); return }
     setPayments((pays.data ?? []) as ContractorPayment[])
     const c = con.data as Contract | null
     setContract(c)
@@ -59,6 +60,7 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
       const items = (abItems.data ?? []) as { activity_id: string; qty: number }[]
       setPayable(items.length > 0 ? items.reduce((s, i) => s + Number(i.qty) * (rates.get(i.activity_id) ?? 0), 0) : null)
     }
+    setLoading(false)
   }, [workOrder.id, workOrder.contractor_id, workOrder.contract_id, workOrder.po_percentage])
 
   useEffect(() => { load() }, [load, refresh])
@@ -144,7 +146,9 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
         </div>
       </div>
 
-      {payments.length === 0 ? (
+      {loading ? (
+        <p className="py-2 text-sm text-gray-400">{t('common:messages.loading')}</p>
+      ) : payments.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('workOrders:payments.empty')}</p>
       ) : (
         <div className="table-container">

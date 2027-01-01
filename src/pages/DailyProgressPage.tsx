@@ -67,7 +67,7 @@ export function DailyProgressPage() {
         .order('created_at', { ascending: false })
         .limit(2000),
       supabase.from('projects').select('*').eq('is_active', true).order('name').limit(500),
-      supabase.from('work_orders').select('id, project_id, work_order_number, status').order('work_order_number').limit(1000),
+      supabase.from('work_orders').select('id, project_id, work_order_number, status, contract_id').order('work_order_number').limit(1000),
       supabase.from('activities').select('*').eq('is_active', true).order('sequence').limit(1000),
       supabase.from('contractors').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('v_activity_progress').select('activity_id, done_qty').limit(2000),
@@ -122,7 +122,7 @@ export function DailyProgressPage() {
     [activities, form.project_id]
   )
   const projectWos = useMemo(
-    () => workOrders.filter((w) => w.project_id === form.project_id),
+    () => workOrders.filter((w) => w.project_id === form.project_id && w.contract_id != null),
     [workOrders, form.project_id]
   )
   const selectedActivity = useMemo(
@@ -210,12 +210,13 @@ export function DailyProgressPage() {
     }
 
     setSaving(true)
+    const mapErr = (msg: string) => msg.includes('WO_NOT_ASSIGNED') ? t('progress:grid.notAssignedYet') : msg
     if (editingId) {
       const { error: err } = await supabase.from('progress_entries').update(payload).eq('id', editingId)
-      if (err) { setError(err.message); setSaving(false); return }
+      if (err) { setError(mapErr(err.message)); setSaving(false); return }
     } else {
       const { error: err } = await supabase.from('progress_entries').insert(payload)
-      if (err) { setError(err.message); setSaving(false); return }
+      if (err) { setError(mapErr(err.message)); setSaving(false); return }
     }
     setSaving(false)
     setFormOpen(false)

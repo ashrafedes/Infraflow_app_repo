@@ -23,6 +23,7 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
   const [activityId, setActivityId] = useState('')
   const [qty, setQty] = useState('')
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -31,9 +32,10 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
       supabase.from('activities').select('*').eq('project_id', projectId).order('sequence').limit(500),
     ])
     const err = it.error ?? act.error
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setLoading(false); return }
     setItems((it.data ?? []) as WorkOrderItem[])
     setActivities((act.data ?? []) as Activity[])
+    setLoading(false)
   }, [workOrderId, projectId])
 
   useEffect(() => {
@@ -83,7 +85,9 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
       </div>
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="py-3 text-sm text-gray-400">{t('common:messages.loading')}</p>
+      ) : items.length === 0 ? (
         <p className="py-3 text-sm text-gray-500">{t('workOrders:items.empty')}</p>
       ) : (
         <div className="table-container">

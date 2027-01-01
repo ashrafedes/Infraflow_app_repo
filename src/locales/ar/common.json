@@ -115,6 +115,7 @@
     "project_manager": "مدير المشروع"
   },
   "messages": {
+    "loading": "جارٍ التحميل...",
     "noData": "لا توجد بيانات",
     "noResults": "لا توجد نتائج",
     "unsavedChanges": "تغييرات غير محفوظة",

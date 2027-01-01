@@ -125,16 +125,18 @@ export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h3 className="font-semibold">{t('workOrders:asBuilt.title')}</h3>
-        <div className="flex items-center gap-3">
-          <span className={cn('badge', badge)}>{t(`workOrders:asBuilt.status.${st}`)}</span>
-          <span className="text-sm font-medium">{formatMoney(total)}</span>
-        </div>
+        {!loading && (
+          <div className="flex items-center gap-3">
+            <span className={cn('badge', badge)}>{t(`workOrders:asBuilt.status.${st}`)}</span>
+            <span className="text-sm font-medium">{formatMoney(total)}</span>
+          </div>
+        )}
       </div>
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
       {asBuilt?.rejection_reason && st === 'draft' && (
         <div className="mb-3"><Alert type="info" message={t('workOrders:asBuilt.rejectedByClient', { reason: asBuilt.rejection_reason })} /></div>
       )}
-      {st === 'approved' && (
+      {!loading && st === 'approved' && (
         <p className="mb-3 text-sm text-green-700">
           {t('workOrders:asBuilt.approvedBy', { approver: asBuilt?.client_approver, date: formatDate(asBuilt?.client_approval_date) })}
         </p>

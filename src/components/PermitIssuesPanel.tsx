@@ -25,6 +25,7 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
   const [openId, setOpenId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   // Keep the callback in a ref so a changing parent identity doesn't reload-loop
@@ -40,6 +41,7 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
       setIssues(list)
       onChangedRef.current?.(list)
     }
+    setLoading(false)
   }, [permitId])
 
   useEffect(() => { setIssues([]); setError(null); load() }, [load])
@@ -83,7 +85,9 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
       <h3 className="font-semibold mb-3">{t('permits:issues.title')}</h3>
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
-      {issues.length === 0 ? (
+      {loading ? (
+        <p className="py-2 text-sm text-gray-400">{t('common:messages.loading')}</p>
+      ) : issues.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('permits:issues.empty')}</p>
       ) : (
         <div className="space-y-3">
