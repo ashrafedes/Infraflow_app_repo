@@ -154,6 +154,8 @@ export interface WorkOrder {
   assigned_at: string | null
   assigned_by: string | null
   po_percentage: number | null
+  forecast_start_date: string | null
+  forecast_end_date: string | null
   // Joined fields
   project_name?: string
   project_code?: string

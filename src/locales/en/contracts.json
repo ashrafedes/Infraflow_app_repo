@@ -60,6 +60,9 @@
     "missingPrices": "Some items have no price in this contract. Complete the contract price list before sending the letter.",
     "poPct": "PO percentage %",
     "poPctPlaceholder": "Pct %",
-    "pctRequired": "Enter this PO's percentage (0-100)"
+    "pctRequired": "Enter this PO's percentage (0-100)",
+    "forecastStart": "Forecast start date",
+    "forecastEnd": "Forecast end date",
+    "forecastRequired": "Enter the forecast start and end dates before assigning"
   }
 }
