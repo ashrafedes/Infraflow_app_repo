@@ -86,7 +86,7 @@
     "contractor": "Contractor",
     "startDate": "Start Date",
     "endDate": "End Date",
-    "statusDefault": "New work orders start as \"Not Started\".",
+    "statusDefault": "New work orders start as \"Unassigned\" until assigned under a contract.",
     "selectProject": "Select project...",
     "selectLocation": "Select location...",
     "noContractor": "No contractor",
@@ -132,6 +132,7 @@
     "hold": "Put on hold",
     "cancel": "Cancel work",
     "reason": "Reason",
-    "history": "Status history"
+    "history": "Status history",
+    "assignFirst": "Assign this work order to a contractor under a contract before starting it."
   }
 }

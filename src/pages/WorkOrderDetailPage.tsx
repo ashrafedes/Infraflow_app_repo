@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, EmptyState, Alert } from '@/components/ui'
 import { AssignmentPanel } from '@/components/contracts/AssignmentPanel'
 import { WorkOrderStatusPanel } from '@/components/WorkOrderStatusPanel'
-import { normalizeWoStatus } from '@/lib/workOrderStatus'
+import { woStage } from '@/lib/workOrderStatus'
 import { WorkItemsPanel } from '@/components/WorkItemsPanel'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Plus, Trash2, ArrowLeft, Upload } from 'lucide-react'
@@ -90,12 +90,12 @@ export function WorkOrderDetailPage() {
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.siteCode')}</p><p className="font-medium mt-1">{wo.site_code ?? '—'}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.supervisor')}</p><p className="font-medium mt-1">{wo.supervisor}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.contractor')}</p><p className="font-medium mt-1">{wo.contractor_name ?? '—'}</p></div>
-        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.status')}</p><p className="font-medium mt-1 capitalize">{t(`common:status.${normalizeWoStatus(wo.status)}`)}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.status')}</p><p className="font-medium mt-1 capitalize">{t(`common:status.${woStage(wo)}`)}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.operationNumber')}</p><p className="font-medium mt-1">{wo.operation_number ?? '—'}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.linkCode')}</p><p className="font-medium mt-1">{wo.link_code ?? '—'}</p></div>
       </div>
 
-      <div className="card mb-6 p-6"><WorkOrderStatusPanel workOrderId={wo.id} status={wo.status} onChanged={fetchData} /></div>
+      <div className="card mb-6 p-6"><WorkOrderStatusPanel workOrderId={wo.id} status={wo.status} assigned={!!wo.contract_id} onChanged={fetchData} /></div>
       <div className="card mb-6 p-6"><WorkItemsPanel workOrderId={wo.id} projectId={wo.project_id} /></div>
       <div className="card mb-6 p-6"><AssignmentPanel workOrder={wo} onAssigned={fetchData} /></div>
 

@@ -4,7 +4,7 @@ import { ArrowRight, Check } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { Alert, Modal } from '@/components/ui'
-import { WO_STAGES, normalizeWoStatus, woStatusColors } from '@/lib/workOrderStatus'
+import { WO_STAGES, normalizeWoStatus, woStatusColors, type WorkOrderStage } from '@/lib/workOrderStatus'
 import { cn, formatDateTime } from '@/lib/utils'
 import type { WorkOrderStatus } from '@/types'
 
@@ -20,11 +20,12 @@ interface HistoryRow {
 interface WorkOrderStatusPanelProps {
   workOrderId: string
   status: WorkOrderStatus
+  assigned: boolean
   onChanged: () => void
 }
 
 /** Lifecycle stepper (حالة العمل) with transitions and who/when/old→new history. */
-export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, onChanged }: WorkOrderStatusPanelProps) {
+export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, assigned, onChanged }: WorkOrderStatusPanelProps) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const role = profile?.role
@@ -38,7 +39,9 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, onChanged
   const [error, setError] = useState<string | null>(null)
 
   const status = normalizeWoStatus(rawStatus)
-  const label = (s: WorkOrderStatus) => t(`common:status.${normalizeWoStatus(s)}`)
+  const unassigned = status === 'not_started' && !assigned
+  const shown: WorkOrderStage = unassigned ? 'unassigned' : status
+  const label = (s: WorkOrderStage) => t(`common:status.${s === 'unassigned' ? s : normalizeWoStatus(s)}`)
   const stopped = status === 'on_hold' || status === 'cancelled'
   const stoppedAt = history.find((h) => h.from_status && !['on_hold', 'cancelled'].includes(h.from_status) && ['on_hold', 'cancelled'].includes(h.to_status))
   const resumeTo = normalizeWoStatus(stoppedAt?.from_status ?? 'not_started')
@@ -69,6 +72,10 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, onChanged
     onChanged()
   }
 
+  // The stepper shows the unassigned step in front of the lifecycle
+  const steps: WorkOrderStage[] = ['unassigned', ...WO_STAGES]
+  const stepIndex = unassigned ? 0 : index + 1
+
   const needReason = (to: WorkOrderStatus) => { setError(null); setReason(''); setPending(to) }
   const canStop = !stopped && index < WO_STAGES.indexOf('under_billing')
 
@@ -77,7 +84,7 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, onChanged
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 font-semibold">
           {t('workOrders:lifecycle.title')}
-          <span data-testid="wo-status" className={cn('badge', woStatusColors[status])}>{label(status)}</span>
+          <span data-testid="wo-status" className={cn('badge', woStatusColors[shown])}>{label(shown)}</span>
         </h3>
         {canMove && (
           <div className="flex flex-wrap gap-2">
@@ -89,7 +96,7 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, onChanged
             )}
             {canStop && <button disabled={busy} onClick={() => needReason('on_hold')} className="btn btn-secondary">{t('workOrders:lifecycle.hold')}</button>}
             {canStop && isAdmin && <button disabled={busy} onClick={() => needReason('cancelled')} className="btn btn-secondary text-red-600">{t('workOrders:lifecycle.cancel')}</button>}
-            {next && (status !== 'cancelled' || isAdmin) && (
+            {next && !unassigned && (status !== 'cancelled' || isAdmin) && (
               <button disabled={busy} onClick={() => (status === 'cancelled' ? needReason(next) : move(next))} className="btn btn-primary">
                 {t(stopped ? 'workOrders:lifecycle.resume' : 'workOrders:lifecycle.moveTo', { status: label(next) })}
               </button>
@@ -99,14 +106,16 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, onChanged
       </div>
       {error && !pending && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
+      {unassigned && <p className="mb-3 text-sm text-amber-700">{t('workOrders:lifecycle.assignFirst')}</p>}
+
       <ol className="flex gap-1 overflow-x-auto pb-2">
-        {WO_STAGES.map((s, i) => (
+        {steps.map((s, i) => (
           <li key={s} className="min-w-20 flex-1 text-center text-xs">
             <div className={cn('mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full border',
-              i < index ? 'border-brand-600 bg-brand-600 text-white' : i === index ? 'border-brand-600 font-bold text-brand-600' : 'border-gray-300 text-gray-400')}>
-              {i < index ? <Check className="h-4 w-4" /> : i + 1}
+              i < stepIndex ? 'border-brand-600 bg-brand-600 text-white' : i === stepIndex ? 'border-brand-600 font-bold text-brand-600' : 'border-gray-300 text-gray-400')}>
+              {i < stepIndex ? <Check className="h-4 w-4" /> : i + 1}
             </div>
-            <span className={i === index ? 'font-semibold' : 'text-gray-500'}>{label(s)}</span>
+            <span className={i === stepIndex ? 'font-semibold' : 'text-gray-500'}>{label(s)}</span>
           </li>
         ))}
       </ol>

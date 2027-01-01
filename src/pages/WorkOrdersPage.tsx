@@ -11,7 +11,7 @@ import { AttachmentList } from '@/components/AttachmentList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { WorkOrderStatusPanel } from '@/components/WorkOrderStatusPanel'
-import { normalizeWoStatus, woStatusColors } from '@/lib/workOrderStatus'
+import { woStage, woStatusColors } from '@/lib/workOrderStatus'
 import { cn, formatMoney } from '@/lib/utils'
 import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Contractor, Material } from '@/types'
 
@@ -319,7 +319,7 @@ export function WorkOrdersPage() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-medium text-sm">{wo.work_order_number}</span>
-                        <span className={cn('badge text-xs', woStatusColors[wo.status])}>{t(`common:status.${normalizeWoStatus(wo.status)}`)}</span>
+                        <span className={cn('badge text-xs', woStatusColors[woStage(wo)])}>{t(`common:status.${woStage(wo)}`)}</span>
                       </div>
                       {wo.site_code && (
                         <div className="text-xs text-gray-500 mt-1 font-mono">{wo.site_code}</div>
@@ -542,7 +542,7 @@ export function WorkOrdersPage() {
               </div>
 
               <div className="card p-6">
-                <WorkOrderStatusPanel workOrderId={selectedWo.id} status={selectedWo.status} onChanged={fetchData} />
+                <WorkOrderStatusPanel workOrderId={selectedWo.id} status={selectedWo.status} assigned={!!selectedWo.contract_id} onChanged={fetchData} />
               </div>
 
               <div className="card p-6">

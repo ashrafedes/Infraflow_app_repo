@@ -86,7 +86,8 @@
     "pat": "PAT",
     "handover": "Handover",
     "under_billing": "Under Billing",
-    "billed": "Billed"
+    "billed": "Billed",
+    "unassigned": "Unassigned"
   },
   "movementTypes": {
     "receive_to_warehouse": "Receive to Warehouse",

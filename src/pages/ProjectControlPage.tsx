@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, EmptyState } from '@/components/ui'
-import { OPEN_WO_STATUSES, WO_STAGES, normalizeWoStatus, woStatusColors } from '@/lib/workOrderStatus'
+import { OPEN_WO_STATUSES, WO_STAGES, woStage, woStatusColors, type WorkOrderStage } from '@/lib/workOrderStatus'
 import { cn, formatNumber } from '@/lib/utils'
 import { computeProjectProgress, plannedPct, varianceStatus } from '@/lib/progress'
 import type { Project, ActivityProgress, ProjectCosts, ProjectProgressStatus, WorkOrderStatus } from '@/types'
@@ -17,7 +17,7 @@ interface ProjectControlRow {
   consumedCost: number
   boqValue: number
   openWos: number
-  woStatusCounts: Map<WorkOrderStatus, number>
+  woStatusCounts: Map<WorkOrderStage, number>
   expiringPermits: number
   overdueMilestones: number
 }
@@ -43,7 +43,7 @@ export function ProjectControlPage() {
         supabase.from('projects').select('*').eq('is_active', true).in('status', ['active', 'planned', 'on_hold']).order('name').limit(500),
         supabase.from('v_activity_progress').select('*').limit(3000),
         supabase.from('v_project_costs').select('*').limit(500),
-        supabase.from('work_orders').select('project_id, status').limit(2000),
+        supabase.from('work_orders').select('project_id, status, contract_id').limit(2000),
         supabase.from('permits').select('project_id').gte('expiry_date', today).lte('expiry_date', in30).eq('is_active', true).limit(1000),
         supabase.from('milestones').select('project_id, planned_date, actual_date').is('actual_date', null).lt('planned_date', today).limit(1000),
         supabase.from('v_wo_material_summary').select('project_id, work_order_id, boq_quantity, consumed_quantity').limit(5000),
@@ -59,10 +59,10 @@ export function ProjectControlPage() {
       const costMap = new Map(((costs.data ?? []) as ProjectCosts[]).map((c) => [c.project_id, c]))
 
       const openWoMap = new Map<string, number>()
-      const statusMap = new Map<string, Map<WorkOrderStatus, number>>()
-      ;((wos.data ?? []) as { project_id: string; status: WorkOrderStatus }[]).forEach((w) => {
-        const counts = statusMap.get(w.project_id) ?? new Map<WorkOrderStatus, number>()
-        const status = normalizeWoStatus(w.status)
+      const statusMap = new Map<string, Map<WorkOrderStage, number>>()
+      ;((wos.data ?? []) as { project_id: string; status: WorkOrderStatus; contract_id: string | null }[]).forEach((w) => {
+        const counts = statusMap.get(w.project_id) ?? new Map<WorkOrderStage, number>()
+        const status = woStage(w)
         counts.set(status, (counts.get(status) ?? 0) + 1)
         statusMap.set(w.project_id, counts)
         if (OPEN_WO_STATUSES.includes(w.status)) openWoMap.set(w.project_id, (openWoMap.get(w.project_id) ?? 0) + 1)
@@ -181,7 +181,7 @@ export function ProjectControlPage() {
                   <td className="text-right">{r.openWos}</td>
                   <td>
                     <div className="flex min-w-40 flex-wrap gap-1">
-                      {[...WO_STAGES, 'on_hold' as const, 'cancelled' as const].filter((s) => r.woStatusCounts.has(s)).map((s) => (
+                      {['unassigned' as const, ...WO_STAGES, 'on_hold' as const, 'cancelled' as const].filter((s) => r.woStatusCounts.has(s)).map((s) => (
                         <span key={s} className={cn('badge', woStatusColors[s])}>{t(`common:status.${s}`)}: {r.woStatusCounts.get(s)}</span>
                       ))}
                     </div>

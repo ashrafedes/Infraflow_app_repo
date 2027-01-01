@@ -86,7 +86,8 @@
     "pat": "PAT",
     "handover": "تسليم",
     "under_billing": "تحت الفوترة",
-    "billed": "مفوتر"
+    "billed": "مفوتر",
+    "unassigned": "غير معمّد"
   },
   "movementTypes": {
     "receive_to_warehouse": "استلام إلى المخزن",

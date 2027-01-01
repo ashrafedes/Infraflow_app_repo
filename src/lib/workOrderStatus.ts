@@ -1,4 +1,7 @@
-import type { WorkOrderStatus } from '@/types'
+import type { WorkOrder, WorkOrderStatus } from '@/types'
+
+/** What the user sees: 'unassigned' (غير معمد) is a not-started WO without a contract. */
+export type WorkOrderStage = WorkOrderStatus | 'unassigned'
 
 /** Work status lifecycle (حالة العمل) in order; stages cannot be skipped. */
 export const WO_STAGES: WorkOrderStatus[] = [
@@ -10,7 +13,11 @@ export const OPEN_WO_STATUSES: WorkOrderStatus[] = ['active', 'not_started', 'in
 
 export const normalizeWoStatus = (s: WorkOrderStatus): WorkOrderStatus => (s === 'active' ? 'in_progress' : s)
 
-export const woStatusColors: Record<WorkOrderStatus, string> = {
+export const woStage = (wo: Pick<WorkOrder, 'status' | 'contract_id'>): WorkOrderStage =>
+  wo.status === 'not_started' && !wo.contract_id ? 'unassigned' : normalizeWoStatus(wo.status)
+
+export const woStatusColors: Record<WorkOrderStage, string> = {
+  unassigned: 'badge-red',
   active: 'badge-green',
   not_started: 'badge-gray',
   in_progress: 'badge-green',
