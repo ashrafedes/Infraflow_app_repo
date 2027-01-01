@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, Alert, DirtyBadge, ConfirmDialog } from '@/components/ui'
 import { Link } from 'react-router-dom'
-import { Plus, Save, Trash2, FileText } from 'lucide-react'
+import { Plus, Save, Trash2, FileText, Package } from 'lucide-react'
 import { Datasheet, textCellEditor, checkboxCell, readOnlyCell } from '@/components/grid/Datasheet'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -153,14 +153,24 @@ export function ContractorsPage() {
       renderCell: ({ row }) => (
         <div className="flex items-center gap-2">
           {!row._isNew && (
-            <Link
-              to={`/contractors/${row.id}/statement`}
-              onClick={(e) => e.stopPropagation()}
-              className="text-gray-400 hover:text-brand-600"
-              title={t('masterData:contractors.statement')}
-            >
-              <FileText className="h-4 w-4" />
-            </Link>
+            <>
+              <Link
+                to={`/contractors/${row.id}/statement`}
+                onClick={(e) => e.stopPropagation()}
+                className="text-gray-400 hover:text-brand-600"
+                title={t('masterData:contractors.statement')}
+              >
+                <FileText className="h-4 w-4" />
+              </Link>
+              <Link
+                to={`/contractors/${row.id}/material-statement`}
+                onClick={(e) => e.stopPropagation()}
+                className="text-gray-400 hover:text-brand-600"
+                title={t('masterData:contractors.materialStatement')}
+              >
+                <Package className="h-4 w-4" />
+              </Link>
+            </>
           )}
           <button
             onClick={(e) => { e.stopPropagation(); setDeleteId(row._isNew ? (row._tempId ?? row.id) : row.id) }}

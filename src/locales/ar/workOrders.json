@@ -183,10 +183,36 @@
     "letterTitle": "كتاب المستودع",
     "letterBody": "نرجو التكرم بصرف المواد التالية للمقاول المذكور لصالح أمر العمل المشار إليه.",
     "status": {
-      "pending": "معلّق",
-      "collected": "مستلَم",
-      "cancelled": "ملغي"
-    }
+      "pending": "مفتوح",
+      "collected": "مصروف بالكامل",
+      "cancelled": "ملغي",
+      "open": "مفتوح",
+      "partially_issued": "مصروف جزئياً",
+      "fully_issued": "مصروف بالكامل",
+      "closed_short": "أُغلق متبقّي"
+    },
+    "recordIssue": "تسجيل صرف فعلي",
+    "issueTitle": "صرفية — {{number}}",
+    "requested": "المطلوب",
+    "issuedSoFar": "مصروف سابقاً",
+    "actualQty": "الكمية الفعلية",
+    "remainingShort": "متبقٍ",
+    "exceedsRequestRemaining": "كمية الصرف تتجاوز المتبقي على الطلب",
+    "issueSaved": "تم تسجيل الصرفية",
+    "printVoucher": "طباعة إذن الصرف",
+    "voucherTitle": "إذن صرف مواد",
+    "voucherBody": "استلمنا المواد الموضحة أدناه استلاماً فعلياً.",
+    "disbNumber": "رقم الصرفية",
+    "issuedBy": "صدر بواسطة",
+    "closeShort": "إغلاق متبقّي",
+    "closeShortTitle": "إغلاق الطلب بكمية أقل",
+    "closeShortBody": "سيتم إغلاق الطلب دون صرف الكمية المتبقية.",
+    "contractorStatement": "كشف مواد المقاول",
+    "issued": "المصروف فعلياً",
+    "consumed": "المستهلك",
+    "returned": "المرتجع",
+    "onHand": "لدى المقاول",
+    "noMaterials": "لا توجد مواد مسجلة لهذا المقاول"
   },
   "billing": {
     "title": "الفوترة",
@@ -218,7 +244,8 @@
     "poNumber": "رقم التعميد",
     "modelUnit": "أسعار وحدات",
     "modelPercent": "‏{{pct}}% من الفاتورة",
-    "poPct": "نسبة الـ PO %"
+    "poPct": "نسبة الـ PO %",
+    "materialStatement": "كشف المواد"
   },
   "permitsSummary": {
     "title": "التصاريح ({{count}})",

@@ -15,10 +15,22 @@ interface RequestRow extends MaterialRequest {
   items: (MaterialRequestItem & { item_number?: string; short_description?: string; uom?: string })[]
 }
 
+interface DisbRow {
+  id: string
+  material_request_id: string
+  disbursement_number: string
+  issued_at: string
+}
+
 const statusBadge: Record<string, string> = {
+  open: 'badge-yellow',
+  partially_issued: 'badge-blue',
+  fully_issued: 'badge-green',
+  closed_short: 'badge-gray',
+  cancelled: 'badge-gray',
+  // legacy rows (pre-045)
   pending: 'badge-yellow',
   collected: 'badge-green',
-  cancelled: 'badge-gray',
 }
 
 /**
@@ -43,6 +55,17 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
   const [qtys, setQtys] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Actual-issue (صرفية) state
+  const [disbursements, setDisbursements] = useState<DisbRow[]>([])
+  const [issuedByReqItem, setIssuedByReqItem] = useState<Map<string, number>>(new Map()) // `${reqId}:${materialId}` → issued qty
+  const [issueReq, setIssueReq] = useState<RequestRow | null>(null)
+  const [issueQtys, setIssueQtys] = useState<Record<string, string>>({})
+  const [issueDate, setIssueDate] = useState(new Date().toISOString().slice(0, 10))
+  const [issueNotes, setIssueNotes] = useState('')
+  const [closeReq, setCloseReq] = useState<RequestRow | null>(null)
+  const [closeNote, setCloseNote] = useState('')
+  const [newDisbId, setNewDisbId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const [reqs, boqData, wh, sup] = await Promise.all([
@@ -71,6 +94,24 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
       list.push(row)
       itemsByReq.set(i.material_request_id, list)
     })
+    // Disbursements (actual issues) recorded against these requests
+    const disbs = reqIds.length > 0
+      ? await supabase.from('material_disbursements').select('*').in('material_request_id', reqIds).order('created_at').limit(1000)
+      : { data: [], error: null }
+    const disbIds = ((disbs.data ?? []) as { id: string }[]).map((d) => d.id)
+    const disbLines = disbIds.length > 0
+      ? await supabase.from('material_disbursement_lines').select('*').in('disbursement_id', disbIds).limit(2000)
+      : { data: [], error: null }
+    const reqByDisb = new Map(((disbs.data ?? []) as DisbRow[]).map((d) => [d.id, d.material_request_id]))
+    const issued = new Map<string, number>()
+    ;((disbLines.data ?? []) as { disbursement_id: string; material_id: string; qty: number }[]).forEach((l) => {
+      const reqId = reqByDisb.get(l.disbursement_id)
+      if (!reqId) return
+      const key = `${reqId}:${l.material_id}`
+      issued.set(key, (issued.get(key) ?? 0) + Number(l.qty))
+    })
+    setIssuedByReqItem(issued)
+    setDisbursements((disbs.data ?? []) as DisbRow[])
     setRequests(((reqs.data ?? []) as any[]).map((r) => ({
       ...r,
       warehouse_name: r.warehouses?.name,
@@ -126,7 +167,47 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
     if (ok) { setModalOpen(false); setQtys({}); setWarehouseId(''); setSupplierId('') }
   }
 
-  const confirm = (r: RequestRow) => run(supabase.rpc('confirm_material_request', { p_request_id: r.id }))
+  const itemRemaining = (reqId: string, materialId: string, requested: number) =>
+    requested - (issuedByReqItem.get(`${reqId}:${materialId}`) ?? 0)
+
+  const openIssue = (r: RequestRow) => {
+    setIssueReq(r)
+    setIssueDate(new Date().toISOString().slice(0, 10))
+    setIssueNotes('')
+    setIssueQtys(Object.fromEntries(r.items.map((i) => [i.material_id, String(itemRemaining(r.id, i.material_id, Number(i.qty)))])))
+  }
+
+  const recordIssue = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!issueReq) return
+    const lines = issueReq.items
+      .map((i) => ({ material_id: i.material_id, qty: Number(issueQtys[i.material_id] ?? 0) }))
+      .filter((l) => l.qty > 0)
+    if (lines.length === 0) { setError(t('workOrders:requests.emptyItems')); return }
+    const bad = issueReq.items.find((i) => Number(issueQtys[i.material_id] ?? 0) > itemRemaining(issueReq.id, i.material_id, Number(i.qty)))
+    if (bad) { setError(t('workOrders:requests.exceedsRequestRemaining')); return }
+    setBusy(true); setError(null)
+    const { data, error: err } = await supabase.rpc('record_actual_issue', {
+      p_request_id: issueReq.id,
+      p_lines: lines,
+      p_issued_date: issueDate || null,
+      p_notes: issueNotes.trim() || null,
+    })
+    setBusy(false)
+    if (err) { setError(err.message); return }
+    setNewDisbId(data as string)
+    setIssueReq(null)
+    await load()
+    onChanged?.()
+  }
+
+  const closeShort = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!closeReq) return
+    const ok = await run(supabase.rpc('close_material_request_short', { p_request_id: closeReq.id, p_note: closeNote.trim() || null }))
+    if (ok) { setCloseReq(null); setCloseNote('') }
+  }
+
   const cancel = (r: RequestRow) => run(supabase.rpc('cancel_material_request', { p_request_id: r.id }))
 
   return (
@@ -140,6 +221,14 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
         )}
       </div>
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
+      {newDisbId && (
+        <div className="mb-3 flex items-center justify-between rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          <span>{t('workOrders:requests.issueSaved')}</span>
+          <Link to={`/disbursements/${newDisbId}/voucher`} className="font-medium underline" onClick={() => setNewDisbId(null)}>
+            {t('workOrders:requests.printVoucher')}
+          </Link>
+        </div>
+      )}
 
       {requests.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('workOrders:requests.empty')}</p>
@@ -166,23 +255,38 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
                       : `${t('workOrders:requests.supplierDirect')} — ${r.supplier_name ?? '—'}`}
                   </td>
                   <td className="text-sm text-gray-600">
-                    {r.items.map((i) => `${i.item_number ?? ''} × ${formatNumber(i.qty)}`).join(', ')}
+                    {r.items.map((i) => {
+                      const rem = itemRemaining(r.id, i.material_id, Number(i.qty))
+                      return `${i.item_number ?? ''} × ${formatNumber(i.qty)}${r.status === 'partially_issued' ? ` (${t('workOrders:requests.remainingShort')}: ${formatNumber(rem)})` : ''}`
+                    }).join(', ')}
                   </td>
-                  <td>{formatDate(r.created_at)}</td>
+                  <td>
+                    {formatDate(r.created_at)}
+                    {disbursements.filter((d) => d.material_request_id === r.id).map((d) => (
+                      <Link key={d.id} to={`/disbursements/${d.id}/voucher`} className="block text-xs text-brand-600 hover:underline">
+                        {d.disbursement_number} · {formatDate(d.issued_at)}
+                      </Link>
+                    ))}
+                  </td>
                   <td><span className={`badge ${statusBadge[r.status]}`}>{t(`workOrders:requests.status.${r.status}`)}</span></td>
                   <td className="text-end">
                     <div className="flex items-center justify-end gap-2">
                       <Link to={`/material-requests/${r.id}/letter`} className="btn btn-secondary btn-sm" title={t('workOrders:requests.letter')}>
                         <FileText className="h-3.5 w-3.5" />
                       </Link>
-                      {r.status === 'pending' && canConfirm && (
-                        <button onClick={() => confirm(r)} disabled={busy} className="btn btn-primary btn-sm">
-                          {t('workOrders:requests.confirm')}
+                      {(r.status === 'open' || r.status === 'partially_issued') && canConfirm && (
+                        <button onClick={() => openIssue(r)} disabled={busy} className="btn btn-primary btn-sm">
+                          {t('workOrders:requests.recordIssue')}
                         </button>
                       )}
-                      {r.status === 'pending' && canManage && (
+                      {r.status === 'open' && canManage && (
                         <button onClick={() => cancel(r)} disabled={busy} className="btn btn-secondary btn-sm text-red-600">
                           {t('common:buttons.cancel')}
+                        </button>
+                      )}
+                      {(r.status === 'open' || r.status === 'partially_issued') && canManage && (
+                        <button onClick={() => { setCloseReq(r); setCloseNote('') }} disabled={busy} className="btn btn-secondary btn-sm">
+                          {t('workOrders:requests.closeShort')}
                         </button>
                       )}
                     </div>
@@ -266,6 +370,75 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary">{t('common:buttons.cancel')}</button>
             <button type="submit" disabled={busy || boq.length === 0} className="btn btn-primary">{t('common:buttons.add')}</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Record Actual Issue (صرفية) — actual quantities handed over, may be partial */}
+      <Modal open={!!issueReq} onClose={() => setIssueReq(null)} title={t('workOrders:requests.issueTitle', { number: issueReq?.request_number ?? '' })} size="lg">
+        <form onSubmit={recordIssue} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">{t('common:labels.date')}</label>
+              <input type="date" value={issueDate} onChange={(e) => setIssueDate(e.target.value)} className="input" required />
+            </div>
+            <div>
+              <label className="label">{t('common:labels.notes')}</label>
+              <input type="text" value={issueNotes} onChange={(e) => setIssueNotes(e.target.value)} className="input" />
+            </div>
+          </div>
+          <div className="table-container">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>{t('workOrders:boq.itemNumber')}</th>
+                  <th>{t('workOrders:boq.description')}</th>
+                  <th className="!text-end">{t('workOrders:requests.requested')}</th>
+                  <th className="!text-end">{t('workOrders:requests.issuedSoFar')}</th>
+                  <th className="!text-end">{t('workOrders:requests.actualQty')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {issueReq?.items.map((i) => (
+                  <tr key={i.material_id}>
+                    <td className="font-medium">{i.item_number}</td>
+                    <td>{i.short_description}</td>
+                    <td className="text-end">{formatNumber(i.qty)}</td>
+                    <td className="text-end">{formatNumber(issuedByReqItem.get(`${issueReq.id}:${i.material_id}`) ?? 0)}</td>
+                    <td className="text-end">
+                      <input
+                        type="number" min="0" step="any"
+                        max={itemRemaining(issueReq.id, i.material_id, Number(i.qty))}
+                        value={issueQtys[i.material_id] ?? ''}
+                        onChange={(e) => setIssueQtys({ ...issueQtys, [i.material_id]: e.target.value })}
+                        className="input w-28 text-end"
+                        aria-label={t('workOrders:requests.actualQty')}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {error && <Alert type="error" message={error} />}
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setIssueReq(null)} className="btn btn-secondary">{t('common:buttons.cancel')}</button>
+            <button type="submit" disabled={busy} className="btn btn-primary">{t('workOrders:requests.recordIssue')}</button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Close short (إغلاق متبقي) */}
+      <Modal open={!!closeReq} onClose={() => setCloseReq(null)} title={t('workOrders:requests.closeShortTitle')} size="sm">
+        <form onSubmit={closeShort} className="space-y-4">
+          <p className="text-sm text-gray-600">{t('workOrders:requests.closeShortBody')}</p>
+          <div>
+            <label className="label">{t('common:labels.notes')}</label>
+            <input type="text" value={closeNote} onChange={(e) => setCloseNote(e.target.value)} className="input" />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={() => setCloseReq(null)} className="btn btn-secondary">{t('common:buttons.cancel')}</button>
+            <button type="submit" disabled={busy} className="btn btn-primary">{t('workOrders:requests.closeShort')}</button>
           </div>
         </form>
       </Modal>

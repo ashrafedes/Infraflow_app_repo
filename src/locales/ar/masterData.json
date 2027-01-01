@@ -87,6 +87,7 @@
     "deleteTitle": "حذف المقاول",
     "deleteMessage": "هل أنت متأكد من حذف هذا المقاول؟",
     "saved": "تم حفظ {{count}} مقاول",
-    "statement": "كشف حساب"
+    "statement": "كشف حساب",
+    "materialStatement": "كشف مواد"
   }
 }

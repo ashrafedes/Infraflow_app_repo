@@ -183,10 +183,36 @@
     "letterTitle": "Warehouse Letter",
     "letterBody": "Please allow the contractor below to collect the following materials for the referenced work order.",
     "status": {
-      "pending": "Pending",
-      "collected": "Collected",
-      "cancelled": "Cancelled"
-    }
+      "pending": "Open",
+      "collected": "Fully Issued",
+      "cancelled": "Cancelled",
+      "open": "Open",
+      "partially_issued": "Partially Issued",
+      "fully_issued": "Fully Issued",
+      "closed_short": "Closed Short"
+    },
+    "recordIssue": "Record Actual Issue",
+    "issueTitle": "Disbursement — {{number}}",
+    "requested": "Requested",
+    "issuedSoFar": "Issued so far",
+    "actualQty": "Actual qty",
+    "remainingShort": "remaining",
+    "exceedsRequestRemaining": "Issue quantity exceeds the request remainder",
+    "issueSaved": "Disbursement recorded",
+    "printVoucher": "Print issue voucher",
+    "voucherTitle": "Material Issue Voucher",
+    "voucherBody": "We acknowledge receiving the materials listed below.",
+    "disbNumber": "Disbursement No.",
+    "issuedBy": "Issued by",
+    "closeShort": "Close short",
+    "closeShortTitle": "Close request short",
+    "closeShortBody": "The request will be closed without issuing the remaining quantity.",
+    "contractorStatement": "Contractor Material Statement",
+    "issued": "Actually Issued",
+    "consumed": "Consumed",
+    "returned": "Returned",
+    "onHand": "On hand",
+    "noMaterials": "No materials recorded for this contractor"
   },
   "billing": {
     "title": "Billing",
@@ -218,7 +244,8 @@
     "poNumber": "PO No.",
     "modelUnit": "Unit prices",
     "modelPercent": "{{pct}}% of bill",
-    "poPct": "PO %"
+    "poPct": "PO %",
+    "materialStatement": "Material Statement"
   },
   "permitsSummary": {
     "title": "Permits ({{count}})",

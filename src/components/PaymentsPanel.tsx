@@ -100,9 +100,14 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
         <h3 className="font-semibold">{t('workOrders:payments.title')}</h3>
         <div className="flex items-center gap-2">
           {workOrder.contractor_id && (
-            <Link to={`/contractors/${workOrder.contractor_id}/statement`} className="btn btn-secondary btn-sm">
-              <FileText className="h-3.5 w-3.5" /> {t('workOrders:payments.statement')}
-            </Link>
+            <>
+              <Link to={`/contractors/${workOrder.contractor_id}/statement`} className="btn btn-secondary btn-sm">
+                <FileText className="h-3.5 w-3.5" /> {t('workOrders:payments.statement')}
+              </Link>
+              <Link to={`/contractors/${workOrder.contractor_id}/material-statement`} className="btn btn-secondary btn-sm">
+                <FileText className="h-3.5 w-3.5" /> {t('workOrders:payments.materialStatement')}
+              </Link>
+            </>
           )}
           {canPay && (
             <button onClick={() => setModalOpen(true)} className="btn btn-primary btn-sm">

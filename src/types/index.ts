@@ -641,7 +641,7 @@ export interface PermitIssue {
 /** Derived from the permit's issue chain; 'closed' once a clearance certificate exists. */
 export type PermitChainStatus = PermitStatus | 'closed'
 
-export type MaterialRequestStatus = 'pending' | 'collected' | 'cancelled'
+export type MaterialRequestStatus = 'open' | 'partially_issued' | 'fully_issued' | 'closed_short' | 'cancelled' | 'pending' | 'collected'
 export type MaterialRequestSource = 'warehouse' | 'supplier_direct'
 
 export interface MaterialRequest {
@@ -658,6 +658,7 @@ export interface MaterialRequest {
   created_at: string
   collected_at: string | null
   collected_by: string | null
+  closed_note?: string | null
   // joined fields
   warehouse_name?: string
   supplier_name?: string
