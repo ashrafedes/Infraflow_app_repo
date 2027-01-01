@@ -23,6 +23,7 @@ export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
   const [invoice, setInvoice] = useState<Invoice | null>(null)
   const [asBuilt, setAsBuilt] = useState<AsBuilt | null>(null)
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -30,9 +31,10 @@ export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
       supabase.from('invoices').select('*').eq('work_order_id', workOrder.id).maybeSingle(),
       supabase.from('as_builts').select('*').eq('work_order_id', workOrder.id).maybeSingle(),
     ])
-    if (inv.error || ab.error) { setError((inv.error ?? ab.error)!.message); return }
+    if (inv.error || ab.error) { setError((inv.error ?? ab.error)!.message); setLoading(false); return }
     setInvoice(inv.data as Invoice | null)
     setAsBuilt(ab.data as AsBuilt | null)
+    setLoading(false)
   }, [workOrder.id])
 
   useEffect(() => { load() }, [load, refresh])
@@ -64,7 +66,9 @@ export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
       <h3 className="font-semibold mb-3">{t('workOrders:billing.title')}</h3>
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
-      {invoice ? (
+      {loading ? (
+        <p className="text-sm text-gray-400">{t('common:messages.loading')}</p>
+      ) : invoice ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
             <span className="font-medium">{invoice.invoice_number}</span>
