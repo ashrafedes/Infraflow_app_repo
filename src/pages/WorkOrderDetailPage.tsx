@@ -15,7 +15,7 @@ import { WoPermitsSummary } from '@/components/WoPermitsSummary'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Plus, Trash2, ArrowLeft, Upload } from 'lucide-react'
 import { BulkImportModal } from '@/components/import/BulkImportModal'
-import { formatNumber } from '@/lib/utils'
+import { formatNumber, formatDate } from '@/lib/utils'
 import type { WorkOrder, WorkOrderBOQ, Material } from '@/types'
 
 export function WorkOrderDetailPage() {
@@ -93,12 +93,22 @@ export function WorkOrderDetailPage() {
       />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.woNumber')}</p><p className="font-medium mt-1">{wo.work_order_number}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.siteCode')}</p><p className="font-medium mt-1">{wo.site_code ?? '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.project')}</p><p className="font-medium mt-1">{[wo.project_code, wo.project_name].filter(Boolean).join(' — ') || '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.workLocation')}</p><p className="font-medium mt-1">{[wo.work_location_code, wo.work_location_name].filter(Boolean).join(' — ') || '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.class')}</p><p className="font-medium mt-1">{wo.class ?? '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.subclass')}</p><p className="font-medium mt-1">{wo.subclass ?? '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.operationNumber')}</p><p className="font-medium mt-1">{wo.operation_number ?? '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.linkCode')}</p><p className="font-medium mt-1">{wo.link_code ?? '—'}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.supervisor')}</p><p className="font-medium mt-1">{wo.supervisor}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.contractor')}</p><p className="font-medium mt-1">{wo.contractor_name ?? '—'}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.status')}</p><p className="font-medium mt-1 capitalize">{t(`common:status.${woStage(wo)}`)}</p></div>
-        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.operationNumber')}</p><p className="font-medium mt-1">{wo.operation_number ?? '—'}</p></div>
-        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.linkCode')}</p><p className="font-medium mt-1">{wo.link_code ?? '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.startDate')}</p><p className="font-medium mt-1">{formatDate(wo.start_date)}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.endDate')}</p><p className="font-medium mt-1">{formatDate(wo.end_date)}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('contracts:assignment.forecastStart')}</p><p className="font-medium mt-1">{formatDate(wo.forecast_start_date)}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('contracts:assignment.forecastEnd')}</p><p className="font-medium mt-1">{formatDate(wo.forecast_end_date)}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('contracts:assignment.number')}</p><p className="font-medium mt-1">{wo.assignment_number ?? '—'}</p></div>
       </div>
 
       <div className="card mb-6 p-6"><WorkOrderStatusPanel workOrderId={wo.id} status={wo.status} assigned={!!wo.contract_id} onChanged={fetchData} /></div>
