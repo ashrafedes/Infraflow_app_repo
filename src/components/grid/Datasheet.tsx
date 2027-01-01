@@ -148,8 +148,6 @@ export function Datasheet<R>({
     (e: React.ClipboardEvent<HTMLDivElement>) => {
       if (!onPasteCells) return
       const el = e.target as HTMLElement
-      // An open cell editor handles its own text paste
-      if (el.closest('input, textarea, [contenteditable="true"]')) return
       const cell = el.closest<HTMLElement>('.rdg-cell')
       const rowEl = el.closest<HTMLElement>('.rdg-row')
       if (!cell || !rowEl) return
@@ -157,11 +155,23 @@ export function Datasheet<R>({
       if (!text) return
       const cells = parseTsvCells(text)
       if (cells.length === 0) return
+      const multi = cells.length > 1 || cells[0].length > 1
+      // An open cell editor handles single-cell paste natively; multi-cell
+      // (rows × columns) is a grid paste — cancel the editor and fill.
+      const inEditor = !!el.closest('input, textarea, [contenteditable="true"]')
+      if (inEditor && !multi) return
       const colIdx = Number(cell.getAttribute('aria-colindex')) - 1
       // aria-rowindex counts the header row (1), so data rows start at 2
       const rowIdx = Number(rowEl.getAttribute('aria-rowindex')) - 2
       e.preventDefault()
-      onPasteCells({ startRowIdx: Math.max(0, rowIdx), startColumnKey: finalColumns[colIdx]?.key ?? null, cells })
+      const args = { startRowIdx: Math.max(0, rowIdx), startColumnKey: finalColumns[colIdx]?.key ?? null, cells }
+      if (inEditor) {
+        // Escape cancels the editor so its commit can't overwrite pasted cells
+        el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+        setTimeout(() => onPasteCells(args), 0)
+      } else {
+        onPasteCells(args)
+      }
     },
     [onPasteCells, finalColumns]
   )

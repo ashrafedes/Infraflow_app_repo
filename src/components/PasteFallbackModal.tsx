@@ -11,6 +11,7 @@ export function PasteFallbackModal({
   open,
   title,
   hint,
+  columns,
   applyLabel,
   onApply,
   onClose,
@@ -18,6 +19,8 @@ export function PasteFallbackModal({
   open: boolean
   title: string
   hint: string
+  // Expected column order shown above the input, e.g. "Item # | UOM | Qty"
+  columns?: string
   applyLabel: string
   onApply: (text: string) => void
   onClose: () => void
@@ -29,6 +32,11 @@ export function PasteFallbackModal({
     <Modal open={open} onClose={onClose} title={title} size="md">
       <div className="space-y-3">
         <p className="text-sm text-gray-500">{hint}</p>
+        {columns && (
+          <p className="rounded-md bg-gray-50 px-3 py-2 font-mono text-xs text-gray-600">
+            {t('common:import.expectedColumns', { columns })}
+          </p>
+        )}
         <textarea
           className="input h-40 w-full font-mono text-xs"
           autoFocus

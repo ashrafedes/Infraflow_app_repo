@@ -126,6 +126,10 @@ export function MaterialsPage() {
       setError(t('materials:errors.uomRequired'))
       return false
     }
+    if (!row.project_id) {
+      setError(t('materials:errors.projectRequired'))
+      return false
+    }
 
     const payload = {
       item_number: row.item_number.trim(),
@@ -254,10 +258,13 @@ export function MaterialsPage() {
   // ============================================================================
   // Copy/paste from Excel
   // ============================================================================
+  // Column order the Paste dialog maps onto: Item # | Description | UOM |
+  // Unit Cost | Long Description (trailing columns optional).
   const pasteSchema: ClipboardColumnSchema[] = useMemo(() => [
     { key: 'item_number', required: true, transform: transformers.toString },
     { key: 'short_description', required: true, transform: transformers.toString },
     { key: 'uom', required: true, transform: transformers.toString },
+    { key: 'unit_cost', transform: transformers.toNumber },
     { key: 'long_description', transform: transformers.toNullIfEmpty },
   ], [])
 
@@ -281,7 +288,7 @@ export function MaterialsPage() {
         long_description: (r.long_description as string) ?? null,
         category_id: null,
         uom: String(r.uom ?? ''),
-        unit_cost: null,
+        unit_cost: (r.unit_cost as number) ?? null,
         is_active: true,
         project_id: null,
         created_at: new Date().toISOString(),
@@ -553,6 +560,7 @@ export function MaterialsPage() {
         onClose={() => setPasteModalOpen(false)}
         title={t('materials:pasteFallbackTitle')}
         hint={t('materials:pasteFallbackHint')}
+        columns={t('materials:pasteColumns')}
         applyLabel={t('materials:pasteApply')}
         onApply={(text) => { setPasteModalOpen(false); applyPastedText(text) }}
       />

@@ -37,10 +37,12 @@
   "errors": {
     "itemNumberRequired": "رقم الصنف مطلوب",
     "shortDescriptionRequired": "الوصف المختصر مطلوب",
-    "uomRequired": "وحدة القياس مطلوبة"
+    "uomRequired": "وحدة القياس مطلوبة",
+    "projectRequired": "المشروع مطلوب"
   },
   "allFilter": "كل المواد",
   "pasteFallbackTitle": "لصق الصفوف",
   "pasteFallbackHint": "تعذر الوصول إلى الحافظة — الصق الصفوف المنسوخة هنا (Ctrl+V) ثم اضغط تطبيق.",
-  "pasteApply": "تطبيق"
+  "pasteApply": "تطبيق",
+  "pasteColumns": "رقم البند | الوصف | الوحدة | تكلفة الوحدة | الوصف الطويل"
 }

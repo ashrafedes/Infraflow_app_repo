@@ -36,11 +36,13 @@
   "errors": {
     "itemNumberRequired": "Item number is required",
     "shortDescriptionRequired": "Short description is required",
-    "uomRequired": "UOM is required"
+    "uomRequired": "UOM is required",
+    "projectRequired": "Project is required"
   },
   "pasteValidationErrors": "Paste validation errors:",
   "allFilter": "All materials",
   "pasteFallbackTitle": "Paste rows",
   "pasteFallbackHint": "Clipboard access was blocked — paste the copied rows here (Ctrl+V), then click Apply.",
-  "pasteApply": "Apply"
+  "pasteApply": "Apply",
+  "pasteColumns": "Item # | Description | UOM | Unit Cost | Long Description"
 }

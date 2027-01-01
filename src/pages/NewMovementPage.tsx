@@ -1273,6 +1273,7 @@ export function NewMovementPage() {
         onClose={() => setPasteModalOpen(false)}
         title={t('movements:new.pasteFallbackTitle')}
         hint={t('movements:new.pasteFallbackHint')}
+        columns={t('movements:new.pasteColumns')}
         applyLabel={t('movements:new.pasteApply')}
         onApply={(text) => { setPasteModalOpen(false); applyPastedText(text) }}
       />

@@ -68,13 +68,14 @@ export function BulkImportModal({
   const [error, setError] = useState<string | null>(null)
   const [importing, setImporting] = useState(false)
   const [result, setResult] = useState<string | null>(null)
+  const [importProjectId, setImportProjectId] = useState('')
 
   const spec = useMemo(() => buildSpec(entity, workOrderId), [entity, workOrderId])
 
   // Fetch lookups for validation
   useEffect(() => {
     if (!open) return
-    setRows(null); setResult(null); setError(null); setFileName('')
+    setRows(null); setResult(null); setError(null); setFileName(''); setImportProjectId('')
     const fetchTable = (table: string, select: string, extra?: (q: any) => any) => {
       let q = supabase.from(table).select(select)
       if (extra) q = extra(q)
@@ -85,7 +86,7 @@ export function BulkImportModal({
       entity === 'materials' ? fetchTable('material_categories', 'id,name') : Promise.resolve([]),
       entity === 'receipts' ? fetchTable('warehouses', 'id,code,name', (q) => q.eq('is_active', true)) : Promise.resolve([]),
       entity === 'receipts' ? fetchTable('suppliers', 'id,code,name', (q) => q.eq('is_active', true)) : Promise.resolve([]),
-      entity === 'progress' ? fetchTable('projects', 'id,code,name', (q) => q.eq('is_active', true)) : Promise.resolve([]),
+      entity === 'progress' || entity === 'materials' ? fetchTable('projects', 'id,code,name', (q) => q.eq('is_active', true)) : Promise.resolve([]),
       entity === 'progress' ? fetchTable('activities', 'id,code,project_id,name_en', (q) => q.eq('is_active', true)) : Promise.resolve([]),
       entity === 'progress' ? fetchTable('contractors', 'id,name', (q) => q.eq('is_active', true)) : Promise.resolve([]),
       entity === 'boq' ? fetchTable('work_order_boq', 'material_id', (q) => q.eq('work_order_id', workOrderId)) : Promise.resolve([]),
@@ -125,7 +126,10 @@ export function BulkImportModal({
     if (valid.length === 0) return
     setImporting(true); setError(null)
     try {
-      const n = await spec.post(valid.map((r) => r.record!), profile!.company_id)
+      const records = valid.map((r) => r.record!).map((rec) =>
+        entity === 'materials' ? { ...rec, project_id: rec.project_id ?? importProjectId } : rec
+      )
+      const n = await spec.post(records, profile!.company_id)
       setResult(t('common:import.imported', { count: n }))
       setRows(null)
       onDone?.()
@@ -173,6 +177,18 @@ export function BulkImportModal({
           </div>
           <p className="text-xs text-gray-500">{t(spec.hintKey)}</p>
 
+          {entity === 'materials' && (
+            <div className="flex items-center gap-3">
+              <label className="text-sm font-medium">{t('common:import.materials.assignProject')} <span className="text-red-500">*</span></label>
+              <select value={importProjectId} onChange={(e) => setImportProjectId(e.target.value)} className="input w-72">
+                <option value="">{t('common:import.materials.selectProject')}</option>
+                {ctx.projects.map((p: { id: string; code: string; name: string }) => (
+                  <option key={p.id} value={p.id}>{p.code} — {p.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {error && <Alert type="error" message={error} />}
           {result && <Alert type="success" message={result} />}
 
@@ -219,7 +235,7 @@ export function BulkImportModal({
                 <button className="btn btn-secondary btn-sm" onClick={downloadErrors} disabled={errCount + warnCount === 0}>
                   <Download className="h-4 w-4" /> {t('common:import.errorReport')}
                 </button>
-                <button className="btn btn-primary" onClick={confirmImport} disabled={importing || validCount === 0}>
+                <button className="btn btn-primary" onClick={confirmImport} disabled={importing || validCount === 0 || (entity === 'materials' && !importProjectId)}>
                   {importing ? t('common:labels.loading') : t('common:import.confirm', { count: validCount })}
                 </button>
               </div>
@@ -254,10 +270,10 @@ function buildSpec(entity: ImportEntity, workOrderId?: string): Spec {
     case 'materials': return {
       titleKey: 'common:import.materials.title',
       hintKey: 'common:import.materials.hint',
-      templateHeaders: ['item_number', 'short_description', 'long_description', 'category', 'uom', 'unit_cost'],
-      sampleRow: ['MAT-0100', 'HDPE Duct 110mm', 'High-density PE duct', 'Ducts', 'm', '12.50'],
+      templateHeaders: ['item_number', 'short_description', 'long_description', 'category', 'uom', 'unit_cost', 'project_code'],
+      sampleRow: ['MAT-0100', 'HDPE Duct 110mm', 'High-density PE duct', 'Ducts', 'm', '12.50', 'PRJ-001'],
       requiredHeaders: ['item_number', 'short_description', 'uom'],
-      previewColumns: ['item_number', 'short_description', 'category', 'uom', 'unit_cost'],
+      previewColumns: ['item_number', 'short_description', 'category', 'uom', 'unit_cost', 'project_code'],
       validate: (raw, ctx) => {
         const errors: string[] = []; const warnings: string[] = []
         if (!raw.item_number) errors.push('item_number required')
@@ -271,10 +287,17 @@ function buildSpec(entity: ImportEntity, workOrderId?: string): Spec {
           const cat = ctx.categories.find((c) => c.name.toLowerCase() === raw.category.toLowerCase())
           if (cat) category_id = cat.id; else warnings.push(`category "${raw.category}" not found — left empty`)
         }
+        // Optional per-row project override; the dialog's project picker is
+        // the default when this column is absent/empty.
+        let project_id: string | null = null
+        if (raw.project_code) {
+          const proj = ctx.projects.find((p) => p.code?.toLowerCase() === raw.project_code.toLowerCase() || p.name.toLowerCase() === raw.project_code.toLowerCase())
+          if (proj) project_id = proj.id; else warnings.push(`project "${raw.project_code}" not found — using selected project`)
+        }
         return { errors, warnings, record: errors.length ? null : {
           item_number: raw.item_number, short_description: raw.short_description,
           long_description: raw.long_description || null, category_id,
-          uom: raw.uom, unit_cost: cost, is_active: true,
+          uom: raw.uom, unit_cost: cost, is_active: true, project_id,
         } }
       },
       post: async (records, companyId) => {

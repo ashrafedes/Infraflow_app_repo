@@ -144,13 +144,15 @@ export function ReportsPage() {
   ], [t])
 
   const conColumns: readonly Column<ContractorBalance>[] = useMemo(() => [
-    { key: 'contractor_name', name: t('reports:columns.contractor'), width: 200, sortable: true, renderCell: readOnlyCell<ContractorBalance>() },
-    { key: 'item_number', name: t('reports:columns.itemNumber'), width: 120, sortable: true, renderCell: readOnlyCell<ContractorBalance>(), cellClass: 'font-medium' },
-    { key: 'short_description', name: t('reports:columns.description'), width: 240, sortable: true, renderCell: readOnlyCell<ContractorBalance>() },
-    { key: 'uom', name: t('reports:columns.uom'), width: 70, sortable: true, renderCell: readOnlyCell<ContractorBalance>() },
-    { key: 'transferred_in', name: t('reports:columns.transferredIn'), width: 120, sortable: true, renderCell: numCell<ContractorBalance>('transferred_in') },
-    { key: 'returned_out', name: t('reports:columns.returned'), width: 100, sortable: true, renderCell: numCell<ContractorBalance>('returned_out') },
-    { key: 'current_balance', name: t('reports:columns.balance'), width: 100, sortable: true, renderCell: numCell<ContractorBalance>('current_balance') },
+    { key: 'contractor_name', name: t('reports:columns.contractor'), width: 160, sortable: true, renderCell: readOnlyCell<ContractorBalance>() },
+    { key: 'work_order_number', name: t('reports:columns.woNumber'), width: 110, sortable: true, renderCell: readOnlyCell<ContractorBalance>(), cellClass: 'font-medium' },
+    { key: 'item_number', name: t('reports:columns.itemNumber'), width: 110, sortable: true, renderCell: readOnlyCell<ContractorBalance>(), cellClass: 'font-medium' },
+    { key: 'short_description', name: t('reports:columns.description'), width: 200, sortable: true, renderCell: readOnlyCell<ContractorBalance>() },
+    { key: 'uom', name: t('reports:columns.uom'), width: 60, sortable: true, renderCell: readOnlyCell<ContractorBalance>() },
+    { key: 'issued', name: t('reports:columns.issued'), width: 90, sortable: true, renderCell: numCell<ContractorBalance>('issued') },
+    { key: 'consumed', name: t('reports:columns.consumed'), width: 100, sortable: true, renderCell: numCell<ContractorBalance>('consumed', { gray: true }) },
+    { key: 'returned_out', name: t('reports:columns.returned'), width: 90, sortable: true, renderCell: numCell<ContractorBalance>('returned_out') },
+    { key: 'current_balance', name: t('reports:columns.onHand'), width: 90, sortable: true, renderCell: numCell<ContractorBalance>('current_balance', { redIfZero: true }) },
   ], [t])
 
   const summaryColumns: readonly Column<WOMaterialSummary>[] = useMemo(() => [
@@ -334,7 +336,7 @@ export function ReportsPage() {
             <Datasheet<ContractorBalance>
               columns={conColumns}
               rows={conBalances.filter(filterFn) as ContractorBalance[]}
-              rowKeyGetter={(r) => `${r.contractor_id}-${r.material_id}`}
+              rowKeyGetter={(r) => `${r.contractor_id}-${r.work_order_id}-${r.material_id}`}
               emptyMessage={t('reports:empty.contractor')}
               rowHeight={34}
             />
@@ -450,12 +452,14 @@ export function ReportsPage() {
           {tab === 'contractor' && (
             <MobileCardList
               rows={conBalances.filter(filterFn) as unknown as Record<string, unknown>[]}
-              rowKey={(r) => `${r.contractor_id}-${r.material_id}`}
+              rowKey={(r) => `${r.contractor_id}-${r.work_order_id}-${r.material_id}`}
               titleKey="item_number"
               subtitleKey="contractor_name"
               fields={[
-                { key: 'uom', label: t('reports:columns.uom') },
-                { key: 'current_balance', label: t('reports:columns.balance') },
+                { key: 'work_order_number', label: t('reports:columns.woNumber') },
+                { key: 'issued', label: t('reports:columns.issued') },
+                { key: 'consumed', label: t('reports:columns.consumed') },
+                { key: 'current_balance', label: t('reports:columns.onHand') },
               ]}
               emptyMessage={t('reports:empty.contractor')}
             />

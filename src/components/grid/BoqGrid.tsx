@@ -449,6 +449,7 @@ export function BoqGrid({ workOrderId, materials, onDirtyChange }: BoqGridProps)
         onClose={() => setPasteModalOpen(false)}
         title={t('workOrders:boq.pasteFallbackTitle')}
         hint={t('workOrders:boq.pasteFallbackHint')}
+        columns={t('workOrders:boq.pasteColumns')}
         applyLabel={t('workOrders:boq.pasteApply')}
         onApply={(text) => { setPasteModalOpen(false); applyPastedText(text) }}
       />

@@ -321,6 +321,11 @@ export interface ContractorBalance {
   transferred_in: number
   returned_out: number
   current_balance: number
+  // WO-scoped postings (post-050)
+  work_order_id?: string
+  work_order_number?: string
+  issued?: number
+  consumed?: number
   // Joined fields
   contractor_name?: string
   item_number?: string

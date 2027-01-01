@@ -173,7 +173,9 @@
     "errorReport": "Error report",
     "materials": {
       "title": "Import Materials",
-      "hint": "One material per row. item_number must be unique; category is matched by name (optional)."
+      "hint": "One material per row. item_number must be unique; category is matched by name (optional).",
+      "assignProject": "Assign imported materials to project",
+      "selectProject": "Select project..."
     },
     "receipts": {
       "title": "Import Receipts",
@@ -186,7 +188,8 @@
     "boq": {
       "title": "Import BOQ Lines",
       "hint": "One BOQ line per row for this work order. item_number matched against materials; planned_quantity must be positive."
-    }
+    },
+    "expectedColumns": "Columns: {{columns}}"
   },
   "scan": {
     "title": "Scan Barcode",

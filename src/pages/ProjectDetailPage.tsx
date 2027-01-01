@@ -206,6 +206,45 @@ export function ProjectDetailPage() {
     await fetchData()
   }
 
+  // Cell-anchored paste for the activities grid: fills rows/columns from the
+  // focused cell; computed columns consume their slot but are skipped.
+  const ACTIVITY_PASTE_KEYS = ['code', 'name_en', 'name_ar', 'uom', 'target_qty', 'unit_price', '_value', 'sequence', '_done', '_pct', 'is_active', '_actions']
+  const NUMERIC_KEYS = new Set(['target_qty', 'unit_price', 'sequence'])
+  const handleActivityPaste = useCallback(({ startRowIdx, startColumnKey, cells }: { startRowIdx: number; startColumnKey: string | null; cells: string[][] }) => {
+    if (!isAdmin) return
+    const startCol = Math.max(0, ACTIVITY_PASTE_KEYS.indexOf(startColumnKey ?? 'code'))
+    setActivities((prev) => {
+      const next = [...prev]
+      cells.forEach((cellsRow, r) => {
+        const idx = startRowIdx + r
+        let row = next[idx]
+        if (!row) {
+          const tempId = nextTempId()
+          row = {
+            id: tempId, company_id: '', project_id: id!, code: '', name_en: '', name_ar: '',
+            uom: 'm', target_qty: 0, unit_price: 0, sequence: (next.length + 1) * 10, is_active: true,
+            created_at: new Date().toISOString(), _isNew: true, _dirty: true, _tempId: tempId,
+          }
+          next.push(row)
+        }
+        row = { ...row, _dirty: true }
+        next[idx] = row
+        cellsRow.forEach((val, c) => {
+          const key = ACTIVITY_PASTE_KEYS[startCol + c]
+          if (!key || key.startsWith('_')) return
+          if (NUMERIC_KEYS.has(key)) {
+            ;(row as unknown as Record<string, unknown>)[key] = val === '' ? 0 : (parseFloat(val) || 0)
+          } else if (key === 'is_active') {
+            row.is_active = !/^(0|false|no|inactive)$/i.test(val)
+          } else {
+            ;(row as unknown as Record<string, unknown>)[key] = val
+          }
+        })
+      })
+      return next
+    })
+  }, [isAdmin, id])
+
   // ============================================================================
   // Milestones CRUD
   // ============================================================================
@@ -487,6 +526,7 @@ export function ProjectDetailPage() {
             <Datasheet<ActivityRow>
               columns={activityColumns}
               rows={activities}
+              onPasteCells={handleActivityPaste}
               onRowsChange={(newRows) => setActivities((prev) => newRows.map((nr) => {
                 const prevRow = prev.find((pr) => (pr._isNew ? pr._tempId : pr.id) === (nr._isNew ? nr._tempId : nr.id))
                 if (prevRow && JSON.stringify({ ...prevRow, _dirty: undefined }) !== JSON.stringify({ ...nr, _dirty: undefined })) {
