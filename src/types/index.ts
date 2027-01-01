@@ -143,11 +143,33 @@ export interface WorkOrder {
   subclass: string | null
   operation_number: string | null
   link_code: string | null
+  contract_id: string | null
+  assignment_number: string | null
+  assigned_at: string | null
   // Joined fields
   project_name?: string
   project_code?: string
   work_location_name?: string
   work_location_code?: string
+  contractor_name?: string
+}
+
+export type ContractStatus = 'draft' | 'active' | 'completed' | 'terminated'
+export type PaymentModel = 'unit_price' | 'percentage'
+
+export interface Contract {
+  id: string
+  company_id: string
+  contractor_id: string
+  name: string
+  contract_number: string
+  start_date: string | null
+  end_date: string | null
+  status: ContractStatus
+  payment_model: PaymentModel
+  percentage: number | null
+  notes: string | null
+  created_at: string
   contractor_name?: string
 }
 
@@ -473,7 +495,7 @@ export interface Permit {
 // Attachment Types
 // ============================================================================
 
-export type AttachmentEntityType = 'work_order' | 'movement' | 'permit'
+export type AttachmentEntityType = 'work_order' | 'movement' | 'permit' | 'contract'
 
 export interface Attachment {
   id: string
@@ -484,6 +506,7 @@ export interface Attachment {
   file_path: string
   file_size: number
   mime_type: string
+  category?: string | null
   uploaded_by: string | null
   created_at: string
   // Joined fields

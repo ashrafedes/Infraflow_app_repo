@@ -28,7 +28,8 @@
     "loadMore": "تحميل المزيد",
     "createNew": "إنشاء جديد",
     "print": "طباعة",
-    "import": "استيراد"
+    "import": "استيراد",
+    "printPdf": "طباعة / PDF"
   },
   "labels": {
     "name": "الاسم",

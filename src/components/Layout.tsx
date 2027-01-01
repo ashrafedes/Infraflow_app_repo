@@ -5,13 +5,14 @@ import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/utils'
+import type { UserRole } from '@/types'
 import logoUrl from '@/assets/logo.png'
 import {
   LayoutDashboard, FolderKanban, MapPin, Warehouse, Package,
   Truck, HardHat, ClipboardList, ArrowLeftRight, FileBarChart,
   Users, LogOut, Building2, CreditCard, Settings,
   ScrollText, FileUp, Languages, FileBadge, Gauge, CalendarCheck, ShieldCheck,
-  PlusCircle, PackagePlus, PackageMinus, Search, Menu, X, Inbox,
+  PlusCircle, PackagePlus, PackageMinus, Search, Menu, X, Inbox, FileSignature,
 } from 'lucide-react'
 
 interface NavItem {
@@ -19,6 +20,7 @@ interface NavItem {
   labelKey: string
   icon: typeof LayoutDashboard
   adminOnly?: boolean
+  roles?: UserRole[]
   badgeCount?: number
 }
 
@@ -50,6 +52,7 @@ function buildCompanyNav(permitsBadge: number, draftsBadge: number): NavGroup[] 
       labelKey: 'layout:sections.projects',
       items: [
         { to: '/projects', labelKey: 'layout:nav.projects', icon: FolderKanban, adminOnly: true },
+        { to: '/contracts', labelKey: 'layout:nav.contracts', icon: FileSignature, roles: ['company_admin', 'project_control', 'project_manager'] },
         { to: '/project-control', labelKey: 'layout:nav.projectControl', icon: Gauge },
         { to: '/permits', labelKey: 'layout:nav.permits', icon: FileBadge, badgeCount: permitsBadge },
         { to: '/work-locations', labelKey: 'layout:nav.workLocations', icon: MapPin, adminOnly: true },
@@ -275,7 +278,8 @@ export function Layout({ children }: { children: ReactNode }) {
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => !item.adminOnly || profile?.role === 'company_admin'
+        (item) => (!item.adminOnly || profile?.role === 'company_admin')
+          && (!item.roles || (!!profile && item.roles.includes(profile.role)))
       ),
     }))
     .filter((group) => group.items.length > 0)

@@ -13,13 +13,15 @@ const ALLOWED_MIME_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
 interface AttachmentListProps {
   entityType: AttachmentEntityType
   entityId: string
+  categories?: { value: string; label: string }[]
 }
 
-export function AttachmentList({ entityType, entityId }: AttachmentListProps) {
+export function AttachmentList({ entityType, entityId, categories }: AttachmentListProps) {
   const { t } = useTranslation('common')
   const { profile, user } = useAuth()
   const [attachments, setAttachments] = useState<Attachment[]>([])
   const [loading, setLoading] = useState(true)
+  const [category, setCategory] = useState(categories?.[0]?.value ?? '')
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Attachment | null>(null)
@@ -131,6 +133,7 @@ export function AttachmentList({ entityType, entityId }: AttachmentListProps) {
         file_size: file.size,
         mime_type: file.type,
         uploaded_by: user?.id ?? null,
+        ...(categories && { category }),
       })
 
       if (insertError) {
@@ -220,6 +223,11 @@ export function AttachmentList({ entityType, entityId }: AttachmentListProps) {
           <Paperclip className="h-5 w-5 text-gray-400" />
           {t('common:attachments.title')}
         </h3>
+        {categories && (
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className="input ms-auto me-2 w-auto" aria-label={t('common:labels.category')}>
+            {categories.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+          </select>
+        )}
         <button
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
@@ -254,7 +262,7 @@ export function AttachmentList({ entityType, entityId }: AttachmentListProps) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-gray-900">{att.file_name}</p>
                 <p className="text-xs text-gray-500">
-                  {formatBytes(att.file_size)} · {formatDate(att.created_at)}
+                  {att.category && `${categories?.find((c) => c.value === att.category)?.label ?? att.category} · `}{formatBytes(att.file_size)} · {formatDate(att.created_at)}
                   {att.uploader_name && ` · ${att.uploader_name}`}
                 </p>
               </div>

@@ -39,11 +39,13 @@ const COUNT_TABLES = {
 } as const
 
 export function CompanyAdminPage() {
-  const { t } = useTranslation(['admin', 'common'])
+  const { t } = useTranslation(['admin', 'common', 'contracts'])
   const { profile } = useAuth()
   const { info: sub } = useSubscription()
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [companyName, setCompanyName] = useState('')
+  const [showValues, setShowValues] = useState(true)
+  const [settingError, setSettingError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
 
   const isAdmin = profile?.role === 'company_admin'
@@ -53,11 +55,11 @@ export function CompanyAdminPage() {
     async function fetchData() {
       const entries = Object.entries(COUNT_TABLES)
       const [companyRes, ...countRes] = await Promise.all([
-        supabase.from('companies').select('name').eq('id', profile!.company_id).single(),
+        supabase.from('companies').select('name, assignment_show_values').eq('id', profile!.company_id).single(),
         ...entries.map(([, table]) =>
           supabase.from(table).select('id', { count: 'exact', head: true }))
       ])
-      if (companyRes.data) setCompanyName(companyRes.data.name)
+      if (companyRes.data) { setCompanyName(companyRes.data.name); setShowValues(companyRes.data.assignment_show_values) }
       const next: Record<string, number> = {}
       entries.forEach(([key], i) => { next[key] = countRes[i].count ?? 0 })
       setCounts(next)
@@ -65,6 +67,12 @@ export function CompanyAdminPage() {
     }
     fetchData()
   }, [isAdmin, profile?.company_id])
+
+  const toggleShowValues = async (value: boolean) => {
+    setShowValues(value); setSettingError(null)
+    const { error } = await supabase.from('companies').update({ assignment_show_values: value }).eq('id', profile!.company_id)
+    if (error) { setShowValues(!value); setSettingError(error.message) }
+  }
 
   if (!isAdmin) return <Navigate to="/" replace />
   if (loading) return <LoadingSpinner />
@@ -162,6 +170,14 @@ export function CompanyAdminPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="card mb-6 p-4">
+        <label className="flex items-center gap-3 text-sm">
+          <input type="checkbox" checked={showValues} onChange={(e) => toggleShowValues(e.target.checked)} />
+          {t('contracts:showValues')}
+        </label>
+        {settingError && <p className="mt-2 text-sm text-red-600">{settingError}</p>}
       </div>
 
       {/* Module groups */}

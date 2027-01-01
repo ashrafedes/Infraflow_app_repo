@@ -22,7 +22,8 @@
     "dailyProgress": "التقدم اليومي",
     "adminConsole": "لوحة الإدارة",
     "more": "المزيد",
-    "aiDrafts": "مسودات AI"
+    "aiDrafts": "مسودات AI",
+    "contracts": "العقود"
   },
   "user": {
     "superAdmin": "مدير النظام",

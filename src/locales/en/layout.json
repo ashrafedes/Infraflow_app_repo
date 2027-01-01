@@ -22,7 +22,8 @@
     "dailyProgress": "Daily Progress",
     "adminConsole": "Admin Console",
     "more": "More",
-    "aiDrafts": "AI Drafts"
+    "aiDrafts": "AI Drafts",
+    "contracts": "Contracts"
   },
   "user": {
     "superAdmin": "Super Admin",

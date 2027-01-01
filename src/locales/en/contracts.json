@@ -1,0 +1,59 @@
+{
+  "title": "Subcontractor Contracts",
+  "subtitle": "Contract terms, payment model and documents",
+  "new": "New Contract",
+  "edit": "Edit Contract",
+  "search": "Search contracts...",
+  "empty": "No contracts found",
+  "notFound": "Contract not found",
+  "back": "Back to Contracts",
+  "workOrders": "Assigned Work Orders",
+  "noWorkOrders": "No work orders assigned under this contract",
+  "showValues": "Show contractor rates and values on assignment letters",
+  "fields": {
+    "number": "Contract No.",
+    "name": "Contract Name",
+    "paymentModel": "Payment Model",
+    "percentage": "Percentage of billed value (%)",
+    "notes": "Notes"
+  },
+  "models": {
+    "unit_price": "Unit prices",
+    "percentage": "Percentage"
+  },
+  "status": {
+    "draft": "Draft",
+    "active": "Active",
+    "completed": "Completed",
+    "terminated": "Terminated"
+  },
+  "docs": {
+    "signed_contract": "Signed contract",
+    "commercial_register": "Commercial Register",
+    "other": "Other"
+  },
+  "prices": {
+    "title": "Subcontractor Price List",
+    "item": "Item",
+    "client": "Client Price",
+    "contractor": "Contractor Price",
+    "empty": "This project has no BOQ items"
+  },
+  "errors": {
+    "dates": "End date must be on or after the start date",
+    "duplicate": "This contract number already exists",
+    "price": "Prices must be 0 or more"
+  },
+  "assignment": {
+    "title": "Assignment",
+    "letter": "Assignment Letter / Purchase Order",
+    "number": "PO No.",
+    "none": "Not assigned under a contract yet",
+    "select": "Select contract...",
+    "assign": "Assign",
+    "body": "You are hereby assigned to carry out the works listed below, under the terms of the contract referenced above.",
+    "rate": "Rate",
+    "total": "Total",
+    "missingPrices": "Some items have no price in this contract. Complete the contract price list before sending the letter."
+  }
+}

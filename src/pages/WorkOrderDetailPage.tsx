@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, EmptyState, Alert } from '@/components/ui'
+import { AssignmentPanel } from '@/components/contracts/AssignmentPanel'
 import { WorkItemsPanel } from '@/components/WorkItemsPanel'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Plus, Trash2, ArrowLeft, Upload } from 'lucide-react'
@@ -93,6 +94,7 @@ export function WorkOrderDetailPage() {
       </div>
 
       <div className="card mb-6 p-6"><WorkItemsPanel workOrderId={wo.id} projectId={wo.project_id} /></div>
+      <div className="card mb-6 p-6"><AssignmentPanel workOrder={wo} onAssigned={fetchData} /></div>
 
       <h2 className="font-semibold mb-3">{t('workOrders:boq.title')}</h2>
       {boq.length === 0 ? (

@@ -28,7 +28,8 @@
     "loadMore": "Load More",
     "createNew": "Create new",
     "print": "Print",
-    "import": "Import"
+    "import": "Import",
+    "printPdf": "Print / PDF"
   },
   "labels": {
     "name": "Name",

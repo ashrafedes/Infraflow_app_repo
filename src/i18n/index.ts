@@ -18,6 +18,7 @@ import enSuperAdmin from '@/locales/en/superAdmin.json'
 import enPermits from '@/locales/en/permits.json'
 import enProgress from '@/locales/en/progress.json'
 import enAdmin from '@/locales/en/admin.json'
+import enContracts from '@/locales/en/contracts.json'
 import enAi from '@/locales/en/ai.json'
 
 import arCommon from '@/locales/ar/common.json'
@@ -35,6 +36,7 @@ import arSuperAdmin from '@/locales/ar/superAdmin.json'
 import arPermits from '@/locales/ar/permits.json'
 import arProgress from '@/locales/ar/progress.json'
 import arAdmin from '@/locales/ar/admin.json'
+import arContracts from '@/locales/ar/contracts.json'
 import arAi from '@/locales/ar/ai.json'
 
 export const LANGUAGES = ['en', 'ar'] as const
@@ -64,6 +66,7 @@ i18n
         progress: enProgress,
         admin: enAdmin,
         ai: enAi,
+        contracts: enContracts,
       },
       ar: {
         common: arCommon,
@@ -82,6 +85,7 @@ i18n
         progress: arProgress,
         admin: arAdmin,
         ai: arAi,
+        contracts: arContracts,
       },
     },
     fallbackLng: DEFAULT_LANGUAGE,

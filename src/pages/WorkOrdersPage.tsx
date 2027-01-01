@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, Alert, DirtyBadge } from '@/components/ui'
 import { Plus, Save, Trash2, Search } from 'lucide-react'
 import { BoqGrid } from '@/components/grid/BoqGrid'
+import { AssignmentPanel } from '@/components/contracts/AssignmentPanel'
 import { WorkItemsPanel } from '@/components/WorkItemsPanel'
 import { AttachmentList } from '@/components/AttachmentList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -149,6 +150,8 @@ export function WorkOrdersPage() {
         supervisor: row.supervisor,
         status: row.status,
         contractor_id: row.contractor_id || null,
+        contract_id: row.contract_id,
+        assigned_at: row.assigned_at,
         start_date: row.start_date || null,
         end_date: row.end_date || null,
         class: row.class || null,
@@ -177,6 +180,8 @@ export function WorkOrdersPage() {
       // Check if actually changed
       const prevRow = prev.find((p) => p.id === selectedId)
       if (prevRow && prevRow[field] === value) return r
+      // The assignment contract belongs to the previous contractor
+      if (field === 'contractor_id') Object.assign(updated, { contract_id: null, assigned_at: null })
       return { ...updated, _dirty: true }
     }))
   }, [selectedId])
@@ -562,6 +567,8 @@ export function WorkOrdersPage() {
               <div className="card p-6">
                 <WorkItemsPanel workOrderId={selectedWo.id} projectId={selectedWo.project_id} onChange={fetchValues} />
               </div>
+
+              <div className="card p-6"><AssignmentPanel workOrder={selectedWo} onAssigned={fetchData} /></div>
 
               {/* BOQ Grid */}
               <div className="card p-6">
