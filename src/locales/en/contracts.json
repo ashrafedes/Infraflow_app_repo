@@ -39,10 +39,13 @@
     "contractor": "Contractor Price",
     "empty": "This project has no BOQ items"
   },
+  "delete": "Delete Contract",
+  "deleteConfirm": "Delete contract {{number}}? This cannot be undone.",
   "errors": {
     "dates": "End date must be on or after the start date",
     "duplicate": "This contract number already exists",
-    "price": "Prices must be 0 or more"
+    "price": "Prices must be 0 or more",
+    "hasWorkOrders": "Cannot delete: work orders are assigned under this contract"
   },
   "assignment": {
     "title": "Assignment",

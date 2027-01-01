@@ -188,6 +188,13 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
     setError(null)
     if (!loaded) { setError(t('progress:grid.selectContext')); return }
     if (linkUnassigned) { setError(t('progress:grid.notAssignedYet')); return }
+    // Authoritative re-check: the link's WOs may resolve to unassigned orders.
+    const { data: linkWos } = await supabase
+      .from('work_orders').select('contract_id')
+      .eq('project_id', projectId).eq('link_code', linkCode.trim()).limit(10)
+    if (linkWos && linkWos.length > 0 && linkWos.every((w) => !w.contract_id)) {
+      setLinkUnassigned(true); setError(t('progress:grid.notAssignedYet')); return
+    }
     if (enteredCount === 0) { setError(t('progress:grid.nothingToSave')); return }
     if (overrunActivities.length > 0 && !overrunOk) { setError(t('progress:daily.overrunNeedsConfirm')); return }
 

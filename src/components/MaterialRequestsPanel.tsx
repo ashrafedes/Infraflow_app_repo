@@ -54,6 +54,7 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
   const [supplierId, setSupplierId] = useState('')
   const [qtys, setQtys] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   // Actual-issue (صرفية) state
@@ -79,7 +80,7 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
       supabase.from('suppliers').select('*').eq('is_active', true).order('name').limit(500),
     ])
     const err = reqs.error ?? boqData.error
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setLoading(false); return }
     const reqIds = ((reqs.data ?? []) as { id: string }[]).map((r) => r.id)
     const items = reqIds.length > 0
       ? await supabase.from('material_request_items')
@@ -121,6 +122,7 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
     setBoq(((boqData.data ?? []) as any[]).map((b) => ({ ...b, ...b.materials })))
     setWarehouses((wh.data ?? []) as Warehouse[])
     setSuppliers((sup.data ?? []) as Supplier[])
+    setLoading(false)
   }, [workOrder.id])
 
   useEffect(() => { load() }, [load, refresh])
@@ -230,7 +232,9 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
         </div>
       )}
 
-      {requests.length === 0 ? (
+      {loading ? (
+        <p className="py-2 text-sm text-gray-400">{t('common:messages.loading')}</p>
+      ) : requests.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('workOrders:requests.empty')}</p>
       ) : (
         <div className="table-container">

@@ -38,7 +38,9 @@ export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
   const [rejectOpen, setRejectOpen] = useState(false)
 
   const status = normalizeWoStatus(workOrder.status)
-  const visible = ['completed', 'pat', 'handover', 'under_billing', 'billed'].includes(status)
+  // The As-Built section exists on every assigned WO — lines default from
+  // recorded progress and become billable once the WO reaches handover.
+  const visible = !!workOrder.contract_id && status !== 'cancelled' && status !== 'unassigned'
 
   const fetchAll = async () => {
     setLoading(true)

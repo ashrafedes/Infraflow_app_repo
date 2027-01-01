@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Pencil, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert, EmptyState, LoadingSpinner, Modal, PageHeader } from '@/components/ui'
+import { Alert, ConfirmDialog, EmptyState, LoadingSpinner, Modal, PageHeader } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
 import { ContractForm } from '@/components/contracts/ContractForm'
 import { ContractPrices } from '@/components/contracts/ContractPrices'
@@ -19,11 +19,14 @@ export function ContractDetailPage() {
   const { id } = useParams<{ id: string }>()
   const { profile } = useAuth()
   const isAdmin = profile?.role === 'company_admin'
+  const navigate = useNavigate()
   const [contract, setContract] = useState<Contract | null>(null)
   const [workOrders, setWorkOrders] = useState<{ id: string; work_order_number: string }[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editOpen, setEditOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   const load = useCallback(async () => {
     if (!id) return
@@ -38,6 +41,16 @@ export function ContractDetailPage() {
   }, [id])
 
   useEffect(() => { load() }, [load])
+
+  const handleDelete = async () => {
+    if (!contract) return
+    if (workOrders.length > 0) { setError(t('contracts:errors.hasWorkOrders')); setDeleteOpen(false); return }
+    setDeleting(true)
+    const { error: delErr } = await supabase.from('contracts').delete().eq('id', contract.id)
+    setDeleting(false)
+    if (delErr) { setError(delErr.message); setDeleteOpen(false); return }
+    navigate('/contracts')
+  }
 
   if (loading) return <LoadingSpinner />
   if (!contract) return error ? <Alert type="error" message={error} /> : <EmptyState message={t('contracts:notFound')} />
@@ -61,6 +74,7 @@ export function ContractDetailPage() {
           <div className="flex items-center gap-3">
             <span className={cn('badge', contractStatusColors[contract.status])}>{t(`contracts:status.${contract.status}`)}</span>
             {isAdmin && <button onClick={() => setEditOpen(true)} className="btn btn-secondary"><Pencil className="h-4 w-4" /> {t('common:buttons.edit')}</button>}
+            {isAdmin && <button onClick={() => setDeleteOpen(true)} className="btn btn-danger"><Trash2 className="h-4 w-4" /> {t('common:buttons.delete')}</button>}
           </div>
         }
       />
@@ -93,6 +107,16 @@ export function ContractDetailPage() {
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title={t('contracts:edit')} size="lg">
         <ContractForm contract={contract} onCancel={() => setEditOpen(false)} onSaved={() => { setEditOpen(false); load() }} />
       </Modal>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onClose={() => { if (!deleting) setDeleteOpen(false) }}
+        onConfirm={handleDelete}
+        title={t('contracts:delete')}
+        message={t('contracts:deleteConfirm', { number: contract.contract_number })}
+        confirmLabel={t('common:buttons.delete')}
+        danger
+      />
     </div>
   )
 }
