@@ -21,6 +21,11 @@ export function formatNumber(value: number | null | undefined): string {
   return new Intl.NumberFormat(activeLocale, { maximumFractionDigits: 3 }).format(value)
 }
 
+export function formatMoney(value: number | null | undefined): string {
+  if (value === null || value === undefined) return '—'
+  return new Intl.NumberFormat(activeLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value)
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—'
   return new Date(value).toLocaleDateString(activeLocale, {

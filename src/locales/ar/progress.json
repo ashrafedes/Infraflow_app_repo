@@ -11,7 +11,7 @@
   },
   "tabs": {
     "details": "التفاصيل",
-    "activities": "الأنشطة",
+    "activities": "بنود المشروع / الأنشطة",
     "milestones": "المعالم"
   },
   "activities": {
@@ -25,7 +25,10 @@
     "targetQty": "الكمية المستهدفة",
     "sequence": "الترتيب",
     "done": "المنجز",
-    "progressPct": "نسبة الإنجاز %"
+    "progressPct": "نسبة الإنجاز %",
+    "unitPrice": "السعر الموحد",
+    "value": "القيمة",
+    "boqTotal": "قيمة بنود المشروع"
   },
   "milestones": {
     "add": "إضافة معلم",

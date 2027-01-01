@@ -141,12 +141,25 @@ export interface WorkOrder {
   created_at: string
   class: string | null
   subclass: string | null
+  operation_number: string | null
+  link_code: string | null
   // Joined fields
   project_name?: string
   project_code?: string
   work_location_name?: string
   work_location_code?: string
   contractor_name?: string
+}
+
+/** WO work item — references a project BOQ item (activity); priced via activities.unit_price. */
+export interface WorkOrderItem {
+  id: string
+  company_id: string
+  project_id: string
+  work_order_id: string
+  activity_id: string
+  qty: number
+  created_at: string
 }
 
 export interface WorkOrderBOQ {
@@ -490,6 +503,7 @@ export interface Activity {
   name_ar: string
   uom: string
   target_qty: number
+  unit_price: number
   sequence: number
   is_active: boolean
   created_at: string

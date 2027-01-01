@@ -5,10 +5,11 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, Alert, DirtyBadge } from '@/components/ui'
 import { Plus, Save, Trash2, Search } from 'lucide-react'
 import { BoqGrid } from '@/components/grid/BoqGrid'
+import { WorkItemsPanel } from '@/components/WorkItemsPanel'
 import { AttachmentList } from '@/components/AttachmentList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
-import { cn } from '@/lib/utils'
+import { cn, formatMoney } from '@/lib/utils'
 import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Contractor, Material } from '@/types'
 
 const statusColors: Record<string, string> = {
@@ -33,6 +34,7 @@ export function WorkOrdersPage() {
   const { t } = useTranslation('workOrders')
   const [rows, setRows] = useState<WorkOrderRow[]>([])
   const [progressByWo, setProgressByWo] = useState<Map<string, number>>(new Map())
+  const [valueByWo, setValueByWo] = useState<Map<string, number>>(new Map())
   const [projects, setProjects] = useState<Project[]>([])
   const [locations, setLocations] = useState<WorkLocation[]>([])
   const [contractors, setContractors] = useState<Contractor[]>([])
@@ -54,13 +56,19 @@ export function WorkOrdersPage() {
   const [createForm, setCreateForm] = useState({
     work_order_number: '', site_code: '', project_id: '', work_location_id: '',
     supervisor: '', contractor_id: '', start_date: '', end_date: '',
-    class: '', subclass: '',
+    class: '', subclass: '', operation_number: '', link_code: '',
   })
 
   const [addingContractor, setAddingContractor] = useState(false)
   const [newContractorName, setNewContractorName] = useState('')
 
   const listRef = useRef<HTMLDivElement>(null)
+
+  const fetchValues = useCallback(async () => {
+    const { data, error: err } = await supabase.from('v_work_order_value').select('work_order_id, total_value').limit(1000)
+    if (err) { setError(err.message); return }
+    setValueByWo(new Map((data ?? []).map((v) => [v.work_order_id as string, Number(v.total_value)])))
+  }, [])
 
   const fetchData = async () => {
     setLoading(true)
@@ -102,7 +110,7 @@ export function WorkOrdersPage() {
     setLoading(false)
   }
 
-  useEffect(() => { fetchData() }, [])
+  useEffect(() => { fetchData(); fetchValues() }, [fetchValues])
 
   // Auto-select first WO if none selected
   useEffect(() => {
@@ -145,6 +153,8 @@ export function WorkOrdersPage() {
         end_date: row.end_date || null,
         class: row.class || null,
         subclass: row.subclass || null,
+        operation_number: row.operation_number || null,
+        link_code: row.link_code || null,
       }
       const { error: err } = await supabase.from('work_orders').update(payload).eq('id', row.id)
       if (err) { setError(err.message); allOk = false; break }
@@ -215,11 +225,13 @@ export function WorkOrdersPage() {
       end_date: createForm.end_date || null,
       class: createForm.class || null,
       subclass: createForm.subclass || null,
+      operation_number: createForm.operation_number.trim() || null,
+      link_code: createForm.link_code.trim() || null,
     }
     const { data, error: err } = await supabase.from('work_orders').insert(payload).select('*').single()
     if (err) { setError(err.message); return }
     setCreateModalOpen(false)
-    setCreateForm({ work_order_number: '', site_code: '', project_id: '', work_location_id: '', supervisor: '', contractor_id: '', start_date: '', end_date: '', class: '', subclass: '' })
+    setCreateForm({ work_order_number: '', site_code: '', project_id: '', work_location_id: '', supervisor: '', contractor_id: '', start_date: '', end_date: '', class: '', subclass: '', operation_number: '', link_code: '' })
     fetchData()
     // Select the new WO
     if (data) setSelectedId((data as WorkOrder).id)
@@ -322,6 +334,9 @@ export function WorkOrdersPage() {
                       )}
                       <div className="text-xs text-gray-500 mt-0.5">{wo.project_name}</div>
                       <div className="text-xs text-gray-400">{wo.work_location_name}{wo.subclass ? ` · ${wo.subclass}` : ''}</div>
+                      {valueByWo.has(wo.id) && (
+                        <div className="text-xs font-medium text-gray-700">{t('workOrders:items.total')}: {formatMoney(valueByWo.get(wo.id))}</div>
+                      )}
                       <div className="mt-1.5 flex items-center gap-2">
                         <div className="h-1.5 flex-1 rounded-full bg-gray-100 overflow-hidden">
                           <div
@@ -429,6 +444,24 @@ export function WorkOrdersPage() {
                     />
                   </div>
 
+                  <div>
+                    <label className="label">{t('workOrders:detail.operationNumber')}</label>
+                    <input
+                      type="text"
+                      value={selectedWo.operation_number ?? ''}
+                      onChange={(e) => handleHeaderFieldChange('operation_number', e.target.value || null)}
+                      className="input"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">{t('workOrders:detail.linkCode')}</label>
+                    <input
+                      type="text"
+                      value={selectedWo.link_code ?? ''}
+                      onChange={(e) => handleHeaderFieldChange('link_code', e.target.value || null)}
+                      className="input"
+                    />
+                  </div>
                   {/* Editable fields */}
                   <div>
                     <label className="label">{t('workOrders:detail.supervisor')}</label>
@@ -526,6 +559,10 @@ export function WorkOrdersPage() {
                 {isHeaderDirty && <div className="mt-3"><DirtyBadge dirty /></div>}
               </div>
 
+              <div className="card p-6">
+                <WorkItemsPanel workOrderId={selectedWo.id} projectId={selectedWo.project_id} onChange={fetchValues} />
+              </div>
+
               {/* BOQ Grid */}
               <div className="card p-6">
                 <BoqGrid
@@ -598,6 +635,14 @@ export function WorkOrdersPage() {
             <div>
               <label className="label">{t('workOrders:detail.subclass')}</label>
               <input value={createForm.subclass} onChange={(e) => setCreateForm({ ...createForm, subclass: e.target.value })} className="input" placeholder="e.g. Civil, Fiber" />
+            </div>
+            <div>
+              <label className="label">{t('workOrders:detail.operationNumber')}</label>
+              <input value={createForm.operation_number} onChange={(e) => setCreateForm({ ...createForm, operation_number: e.target.value })} className="input" />
+            </div>
+            <div>
+              <label className="label">{t('workOrders:detail.linkCode')}</label>
+              <input value={createForm.link_code} onChange={(e) => setCreateForm({ ...createForm, link_code: e.target.value })} className="input" />
             </div>
           </div>
           {error && <Alert type="error" message={error} />}

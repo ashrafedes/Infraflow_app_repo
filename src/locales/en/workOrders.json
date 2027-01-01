@@ -31,10 +31,12 @@
     "contractorNamePlaceholder": "Enter contractor name...",
     "saveHeaderTitle": "Save header changes",
     "saveSuccess": "Header saved successfully",
-    "woPrefix": "WO: {{number}}"
+    "woPrefix": "WO: {{number}}",
+    "operationNumber": "Operation Number",
+    "linkCode": "Link / Section"
   },
   "boq": {
-    "title": "Bill of Quantities",
+    "title": "Material BOQ",
     "item": "Item",
     "description": "Description",
     "uom": "UOM",
@@ -109,5 +111,17 @@
     "projectRequired": "Project is required",
     "locationRequired": "Work Location is required",
     "supervisorRequired": "Supervisor is required"
+  },
+  "items": {
+    "title": "Work Items",
+    "total": "WO Value",
+    "empty": "No work items yet. Add them from the project BOQ.",
+    "item": "Item",
+    "qty": "Quantity",
+    "unitPrice": "Unit Price",
+    "value": "Value",
+    "select": "Select a project BOQ item...",
+    "add": "Add Item",
+    "invalid": "Select an item and enter a quantity greater than 0"
   }
 }

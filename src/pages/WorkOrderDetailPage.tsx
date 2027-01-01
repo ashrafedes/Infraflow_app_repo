@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useParams, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, EmptyState, Alert } from '@/components/ui'
+import { WorkItemsPanel } from '@/components/WorkItemsPanel'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Plus, Trash2, ArrowLeft, Upload } from 'lucide-react'
 import { BulkImportModal } from '@/components/import/BulkImportModal'
@@ -30,8 +31,14 @@ export function WorkOrderDetailPage() {
       supabase.from('work_order_boq').select('*, materials!inner(item_number, short_description, uom)').eq('work_order_id', id).order('created_at').limit(500),
       supabase.from('materials').select('*').eq('is_active', true).order('item_number').limit(1000),
     ])
-    setWo(woData.data as WorkOrder)
-    setBoq((boqData.data ?? []) as WorkOrderBOQ[])
+    const w = woData.data
+    setWo(w && {
+      ...w,
+      project_name: w.projects?.name, project_code: w.projects?.code,
+      work_location_name: w.work_locations?.name, work_location_code: w.work_locations?.code,
+      contractor_name: w.contractors?.name,
+    } as WorkOrder)
+    setBoq((boqData.data ?? []).map((b) => ({ ...b, ...b.materials, id: b.id })) as WorkOrderBOQ[])
     setMaterials((matData.data ?? []) as unknown as Material[])
     setLoading(false)
   }
@@ -81,7 +88,11 @@ export function WorkOrderDetailPage() {
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.supervisor')}</p><p className="font-medium mt-1">{wo.supervisor}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.contractor')}</p><p className="font-medium mt-1">{wo.contractor_name ?? '—'}</p></div>
         <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.status')}</p><p className="font-medium mt-1 capitalize">{t(`common:status.${wo.status}`)}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.operationNumber')}</p><p className="font-medium mt-1">{wo.operation_number ?? '—'}</p></div>
+        <div className="card p-4"><p className="text-xs text-gray-500">{t('workOrders:detail.linkCode')}</p><p className="font-medium mt-1">{wo.link_code ?? '—'}</p></div>
       </div>
+
+      <div className="card mb-6 p-6"><WorkItemsPanel workOrderId={wo.id} projectId={wo.project_id} /></div>
 
       <h2 className="font-semibold mb-3">{t('workOrders:boq.title')}</h2>
       {boq.length === 0 ? (

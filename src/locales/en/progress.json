@@ -11,7 +11,7 @@
   },
   "tabs": {
     "details": "Details",
-    "activities": "Activities",
+    "activities": "BOQ / Activities",
     "milestones": "Milestones"
   },
   "activities": {
@@ -25,7 +25,10 @@
     "targetQty": "Target Qty",
     "sequence": "Seq",
     "done": "Done",
-    "progressPct": "Progress %"
+    "progressPct": "Progress %",
+    "unitPrice": "Unit Price",
+    "value": "Value",
+    "boqTotal": "Project BOQ value"
   },
   "milestones": {
     "add": "Add Milestone",

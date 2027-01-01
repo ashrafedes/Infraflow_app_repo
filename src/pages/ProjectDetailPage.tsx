@@ -6,7 +6,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner, EmptyState, Alert, ConfirmDialog } from '@/components/ui'
 import { Datasheet, textCellEditor, numberEditor, checkboxCell, readOnlyCell, dateCellEditor } from '@/components/grid/Datasheet'
 import { ArrowLeft, Plus, Save, Trash2, AlertTriangle } from 'lucide-react'
-import { cn, formatDate } from '@/lib/utils'
+import { cn, formatDate, formatMoney } from '@/lib/utils'
 import { computeProjectProgress, milestoneStatus, plannedPct } from '@/lib/progress'
 import type { Column } from 'react-data-grid'
 import type { Project, Activity, ActivityProgress, Milestone, ProjectProgressStatus } from '@/types'
@@ -124,7 +124,7 @@ export function ProjectDetailPage() {
     const tempId = nextTempId()
     setActivities((prev) => [...prev, {
       id: tempId, company_id: '', project_id: id!, code: '', name_en: '', name_ar: '',
-      uom: 'm', target_qty: 0, sequence: (prev.length + 1) * 10, is_active: true,
+      uom: 'm', target_qty: 0, unit_price: 0, sequence: (prev.length + 1) * 10, is_active: true,
       created_at: new Date().toISOString(), _isNew: true, _dirty: true, _tempId: tempId,
     }])
   }
@@ -138,7 +138,7 @@ export function ProjectDetailPage() {
         company_id: profile!.company_id,
         project_id: id, code: row.code.trim() || `ACT-${row.sequence}`, name_en: row.name_en.trim(),
         name_ar: row.name_ar.trim(), uom: row.uom || 'm',
-        target_qty: Number(row.target_qty) || 0, sequence: Number(row.sequence) || 0,
+        target_qty: Number(row.target_qty) || 0, unit_price: Number(row.unit_price) || 0, sequence: Number(row.sequence) || 0,
         is_active: row.is_active,
       }
       if (row._isNew) {
@@ -244,6 +244,11 @@ export function ProjectDetailPage() {
     { key: 'name_ar', name: t('progress:activities.nameAr'), width: 180, editable: () => isAdmin, renderEditCell: textCellEditor<ActivityRow>() },
     { key: 'uom', name: t('progress:activities.uom'), width: 80, editable: () => isAdmin, renderEditCell: textCellEditor<ActivityRow>() },
     { key: 'target_qty', name: t('progress:activities.targetQty'), width: 110, editable: () => isAdmin, renderEditCell: numberEditor<ActivityRow>(), renderCell: readOnlyCell<ActivityRow>((v) => String(v ?? 0)) },
+    { key: 'unit_price', name: t('progress:activities.unitPrice'), width: 120, editable: () => isAdmin, renderEditCell: numberEditor<ActivityRow>({ min: 0 }), renderCell: readOnlyCell<ActivityRow>((v) => formatMoney(Number(v ?? 0))) },
+    {
+      key: '_value', name: t('progress:activities.value'), width: 130, sortable: false,
+      renderCell: ({ row }) => <span>{formatMoney(Number(row.target_qty || 0) * Number(row.unit_price || 0))}</span>,
+    },
     { key: 'sequence', name: t('progress:activities.sequence'), width: 80, editable: () => isAdmin, renderEditCell: numberEditor<ActivityRow>() },
     {
       key: '_done', name: t('progress:activities.done'), width: 110, sortable: false,
@@ -412,6 +417,10 @@ export function ProjectDetailPage() {
 
       {tab === 'activities' && (
         <div className="flex flex-col" style={{ height: 'calc(100vh - 22rem)' }}>
+          <div className="mb-3 text-sm">
+            <span className="text-gray-500">{t('progress:activities.boqTotal')}: </span>
+            <span className="font-semibold">{formatMoney(activities.reduce((sum, a) => sum + Number(a.target_qty || 0) * Number(a.unit_price || 0), 0))}</span>
+          </div>
           {isAdmin && (
             <div className="mb-3 flex items-center gap-3">
               <button onClick={addActivity} className="btn btn-secondary btn-sm"><Plus className="h-4 w-4" /> {t('progress:activities.add')}</button>

@@ -30,10 +30,12 @@
     "contractorNamePlaceholder": "أدخل اسم المقاول...",
     "saveHeaderTitle": "حفظ تغييرات الترويسة",
     "saveSuccess": "تم حفظ الترويسة بنجاح",
-    "woPrefix": "أمر العمل: {{number}}"
+    "woPrefix": "أمر العمل: {{number}}",
+    "operationNumber": "رقم العملية",
+    "linkCode": "اللينك / القطاع"
   },
   "boq": {
-    "title": "جدول الكميات",
+    "title": "جدول كميات المواد",
     "item": "البند",
     "description": "الوصف",
     "uom": "وحدة القياس",
@@ -109,5 +111,17 @@
     "locationRequired": "موقع العمل مطلوب",
     "supervisorRequired": "المشرف مطلوب"
   },
-  "allProjects": "كل المشاريع"
+  "allProjects": "كل المشاريع",
+  "items": {
+    "title": "بنود الأعمال",
+    "total": "قيمة أمر العمل",
+    "empty": "لا توجد بنود أعمال بعد. أضفها من بنود المشروع.",
+    "item": "البند",
+    "qty": "الكمية",
+    "unitPrice": "السعر الموحد",
+    "value": "القيمة",
+    "select": "اختر بنداً من بنود المشروع...",
+    "add": "إضافة بند",
+    "invalid": "اختر بنداً وأدخل كمية أكبر من صفر"
+  }
 }
