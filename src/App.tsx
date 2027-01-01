@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext'
 import { Layout } from '@/components/Layout'
@@ -15,7 +15,6 @@ import { MaterialsPage } from '@/pages/MaterialsPage'
 import { SuppliersPage } from '@/pages/SuppliersPage'
 import { ContractorsPage } from '@/pages/ContractorsPage'
 import { WorkOrdersPage } from '@/pages/WorkOrdersPage'
-import { WorkOrderDetailPage } from '@/pages/WorkOrderDetailPage'
 import { AssignmentLetterPage } from '@/pages/AssignmentLetterPage'
 import { WarehouseLetterPage } from '@/pages/WarehouseLetterPage'
 import { DisbursementVoucherPage } from '@/pages/DisbursementVoucherPage'
@@ -96,7 +95,7 @@ function ProtectedRoutes() {
           <Route path="/contractors/:id/statement" element={<ContractorStatementPage />} />
           <Route path="/contractors/:id/material-statement" element={<ContractorMaterialStatementPage />} />
           <Route path="/work-orders" element={<WorkOrdersPage />} />
-          <Route path="/work-orders/:id" element={<WorkOrderDetailPage />} />
+          <Route path="/work-orders/:id" element={<WoRedirect />} />
           <Route path="/work-orders/:id/assignment-letter" element={<AssignmentLetterPage />} />
           <Route path="/material-requests/:id/letter" element={<WarehouseLetterPage />} />
           <Route path="/disbursements/:id/voucher" element={<DisbursementVoucherPage />} />
@@ -117,6 +116,12 @@ function ProtectedRoutes() {
       </Layout>
     </SubscriptionProvider>
   )
+}
+
+/** Legacy /work-orders/:id links land on the main page with the WO selected. */
+function WoRedirect() {
+  const { id } = useParams()
+  return <Navigate to={`/work-orders?wo=${id}`} replace />
 }
 
 export default function App() {

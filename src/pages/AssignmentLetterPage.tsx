@@ -70,7 +70,7 @@ export function AssignmentLetterPage() {
     <>
       {missingPrice && <div className="no-print mx-auto mb-4 max-w-4xl"><Alert type="error" message={t('contracts:assignment.missingPrices')} /></div>}
       <PrintDocument
-        backTo={`/work-orders/${wo.id}`}
+        backTo={`/work-orders?wo=${wo.id}`}
         company={company.name}
         title={t('contracts:assignment.letter')}
         facts={[

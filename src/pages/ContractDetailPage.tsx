@@ -94,7 +94,7 @@ export function ContractDetailPage() {
         <h3 className="mb-3 font-semibold">{t('contracts:workOrders')}</h3>
         {workOrders.length === 0 ? <p className="text-sm text-gray-500">{t('contracts:noWorkOrders')}</p> : (
           <div className="flex flex-wrap gap-2">
-            {workOrders.map((w) => <Link key={w.id} to={`/work-orders/${w.id}`} className="badge badge-blue hover:underline">{w.work_order_number}</Link>)}
+            {workOrders.map((w) => <Link key={w.id} to={`/work-orders?wo=${w.id}`} className="badge badge-blue hover:underline">{w.work_order_number}</Link>)}
           </div>
         )}
       </div>

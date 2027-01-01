@@ -106,12 +106,17 @@ export function WorkOrdersPage() {
     Promise.all([fetchData(), fetchValues()]).finally(() => setLoading(false))
   }, [fetchValues])
 
-  // Auto-select first WO if none selected
+  // Deep-link ?wo=<id> selects that WO; otherwise auto-select the first row
+  const woParam = searchParams.get('wo')
   useEffect(() => {
+    if (woParam && rows.some((r) => r.id === woParam)) {
+      if (selectedId !== woParam) setSelectedId(woParam)
+      return
+    }
     if (!selectedId && rows.length > 0) {
       setSelectedId(rows[0].id)
     }
-  }, [rows, selectedId])
+  }, [rows, selectedId, woParam])
 
   const selectedWo = useMemo(() => rows.find((r) => r.id === selectedId) ?? null, [rows, selectedId])
 
