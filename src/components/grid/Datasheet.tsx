@@ -30,6 +30,7 @@ export function useAddRowHandler(): AddRowDecision | null {
   return useContext(AddRowContext)
 }
 import { SearchableCombobox, type ComboboxItem } from '@/components/combobox/SearchableCombobox'
+import { parseTsvCells } from '@/lib/clipboard'
 import { cn } from '@/lib/utils'
 
 // ============================================================================
@@ -78,6 +79,11 @@ export interface DatasheetProps<R> {
   // last row. Return `true` to indicate a new row was added (Datasheet will
   // swallow the keypress so focus stays in the grid).
   onAddRow?: AddRowDecision
+  // Grid-level paste: fired when the user pastes while a non-editing cell is
+  // focused. startRowIdx indexes the `rows` prop; startColumnKey is the
+  // column the anchor cell belongs to. The parent fills the pasted matrix,
+  // creating rows as needed.
+  onPasteCells?: (args: { startRowIdx: number; startColumnKey: string | null; cells: string[][] }) => void
 }
 
 export function Datasheet<R>({
@@ -95,6 +101,7 @@ export function Datasheet<R>({
   className,
   rowHeight = 36,
   onAddRow,
+  onPasteCells,
 }: DatasheetProps<R>) {
   const { t } = useTranslation()
   const emptyMsg = emptyMessage ?? t('common:messages.noData')
@@ -137,9 +144,31 @@ export function Datasheet<R>({
     [onRowSelect]
   )
 
+  const handleGridPaste = useCallback(
+    (e: React.ClipboardEvent<HTMLDivElement>) => {
+      if (!onPasteCells) return
+      const el = e.target as HTMLElement
+      // An open cell editor handles its own text paste
+      if (el.closest('input, textarea, [contenteditable="true"]')) return
+      const cell = el.closest<HTMLElement>('.rdg-cell')
+      const rowEl = el.closest<HTMLElement>('.rdg-row')
+      if (!cell || !rowEl) return
+      const text = e.clipboardData?.getData('text') ?? ''
+      if (!text) return
+      const cells = parseTsvCells(text)
+      if (cells.length === 0) return
+      const colIdx = Number(cell.getAttribute('aria-colindex')) - 1
+      // aria-rowindex counts the header row (1), so data rows start at 2
+      const rowIdx = Number(rowEl.getAttribute('aria-rowindex')) - 2
+      e.preventDefault()
+      onPasteCells({ startRowIdx: Math.max(0, rowIdx), startColumnKey: finalColumns[colIdx]?.key ?? null, cells })
+    },
+    [onPasteCells, finalColumns]
+  )
+
   return (
     <AddRowContext.Provider value={onAddRow ?? null}>
-      <div className={cn('relative datasheet-container', className)}>
+      <div className={cn('relative datasheet-container', className)} onPaste={handleGridPaste}>
         <DataGrid<R>
           ref={gridRef as never}
           columns={finalColumns}

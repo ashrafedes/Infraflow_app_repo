@@ -148,7 +148,10 @@
     "newMaterial": "مادة جديدة",
     "scanWithCamera": "مسح باركود بالكاميرا",
     "unitCost": "تكلفة الوحدة",
-    "selectProject": "اختر المشروع..."
+    "selectProject": "اختر المشروع...",
+    "pasteFallbackTitle": "لصق من الحافظة",
+    "pasteFallbackHint": "منع المتصفح الوصول إلى الحافظة. انسخ صفوف جدول البيانات ثم ألصقها في هذا المربع (Ctrl+V) واضغط تطبيق.",
+    "pasteApply": "تطبيق اللصق"
   },
   "stock": {
     "title": "أرصدة المخزون",
@@ -160,7 +163,10 @@
     "material": "المادة",
     "balance": "الرصيد",
     "totalAll": "إجمالي المخازن",
-    "empty": "لا أرصدة بعد"
+    "empty": "لا أرصدة بعد",
+    "allProjects": "كل المشاريع",
+    "project": "المشروع",
+    "unassigned": "غير معيّن"
   },
   "allProjects": "كل المشاريع"
 }

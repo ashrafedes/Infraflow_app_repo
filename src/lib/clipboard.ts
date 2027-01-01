@@ -83,6 +83,28 @@ export function parseClipboard(
 }
 
 /**
+ * Parse TSV text into a matrix of raw cell strings (rows × columns).
+ * Used by cell-anchored grid paste: each line is a row, tabs separate cells.
+ * Trailing empty line (from a copied range's final newline) is dropped.
+ */
+export function parseTsvCells(text: string): string[][] {
+  const lines = text.split(/\r?\n/)
+  if (lines.length > 0 && lines[lines.length - 1].trim() === '') lines.pop()
+  return lines.map((line) => line.split('\t').map((c) => c.trim()))
+}
+
+/**
+ * Read plain text from the OS clipboard. Throws when the async clipboard
+ * API is unavailable/denied — callers should offer a textarea fallback.
+ */
+export async function readClipboardText(): Promise<string> {
+  if (navigator.clipboard?.readText) {
+    return navigator.clipboard.readText()
+  }
+  throw new Error('Clipboard API unavailable')
+}
+
+/**
  * Read clipboard data from a ClipboardEvent (cross-browser).
  * Falls back to window.clipboardData for older browsers.
  */

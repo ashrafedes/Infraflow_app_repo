@@ -3,15 +3,15 @@ import { useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { PageHeader, LoadingSpinner, EmptyState, Alert, ConfirmDialog } from '@/components/ui'
+import { PageHeader, LoadingSpinner, EmptyState, Alert, ConfirmDialog, PanelLoading } from '@/components/ui'
 import { Datasheet, textCellEditor, numberEditor, checkboxCell, readOnlyCell, dateCellEditor } from '@/components/grid/Datasheet'
 import { ArrowLeft, Plus, Save, Trash2, AlertTriangle } from 'lucide-react'
 import { cn, formatDate, formatMoney } from '@/lib/utils'
 import { computeProjectProgress, milestoneStatus, plannedPct } from '@/lib/progress'
 import type { Column } from 'react-data-grid'
-import type { Project, Activity, ActivityProgress, Milestone, ProjectProgressStatus } from '@/types'
+import type { Project, Activity, ActivityProgress, Milestone, ProjectProgressStatus, Material } from '@/types'
 
-type Tab = 'details' | 'activities' | 'milestones'
+type Tab = 'details' | 'activities' | 'milestones' | 'materials'
 
 const statusColors: Record<ProjectProgressStatus, string> = {
   on_track: 'badge-green',
@@ -56,6 +56,50 @@ export function ProjectDetailPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ kind: 'activity' | 'milestone'; id: string } | null>(null)
   const [details, setDetails] = useState<Partial<Project>>({})
   const [savingDetails, setSavingDetails] = useState(false)
+
+  // Materials tab — project-scoped materials + their stock + recent movements
+  interface ProjMaterial extends Omit<Material, 'category_name'> { category_name?: string | null }
+  interface ProjMovement {
+    id: string
+    movement_number: string
+    movement_type: string
+    created_at: string
+    source_warehouse_id: string | null
+    destination_warehouse_id: string | null
+    material_movement_lines?: { quantity: number; materials?: { item_number: string }[] | { item_number: string } | null }[]
+  }
+  const [projMaterials, setProjMaterials] = useState<ProjMaterial[]>([])
+  const [projStock, setProjStock] = useState<Map<string, number>>(new Map())
+  const [projMovements, setProjMovements] = useState<ProjMovement[]>([])
+  const [projWarehouses, setProjWarehouses] = useState<Map<string, string>>(new Map())
+  const [matLoaded, setMatLoaded] = useState(false)
+  const [matLoading, setMatLoading] = useState(false)
+
+  const fetchProjectMaterials = useCallback(async () => {
+    if (!id || matLoaded || matLoading) return
+    setMatLoading(true)
+    const [mats, stock, mvs, whs] = await Promise.all([
+      supabase.from('materials').select('*, material_categories(name)').eq('project_id', id).order('item_number').limit(500),
+      supabase.from('v_project_warehouse_stock').select('material_id, balance').eq('project_id', id).limit(5000),
+      supabase.from('material_movements')
+        .select('id, movement_number, movement_type, created_at, source_warehouse_id, destination_warehouse_id, material_movement_lines(quantity, materials(item_number))')
+        .eq('project_id', id).order('created_at', { ascending: false }).limit(50),
+      supabase.from('warehouses').select('id, name').eq('is_active', true).limit(500),
+    ])
+    setProjMaterials(((mats.data ?? []) as (ProjMaterial & { material_categories?: { name: string } | null })[])
+      .map((m) => ({ ...m, category_name: m.material_categories?.name ?? null })))
+    const st = new Map<string, number>()
+    ;((stock.data ?? []) as { material_id: string; balance: number }[]).forEach((s) => {
+      st.set(s.material_id, (st.get(s.material_id) ?? 0) + Number(s.balance))
+    })
+    setProjStock(st)
+    setProjMovements((mvs.data ?? []) as unknown as ProjMovement[])
+    setProjWarehouses(new Map(((whs.data ?? []) as { id: string; name: string }[]).map((w) => [w.id, w.name])))
+    setMatLoaded(true)
+    setMatLoading(false)
+  }, [id, matLoaded, matLoading])
+
+  useEffect(() => { if (tab === 'materials') fetchProjectMaterials() }, [tab, fetchProjectMaterials])
 
   const fetchData = useCallback(async () => {
     if (!id) return
@@ -330,6 +374,7 @@ export function ProjectDetailPage() {
     { key: 'details', label: t('progress:tabs.details') },
     { key: 'activities', label: t('progress:tabs.activities') },
     { key: 'milestones', label: t('progress:tabs.milestones') },
+    { key: 'materials', label: t('progress:tabs.materials') },
   ]
 
   return (
@@ -485,6 +530,83 @@ export function ProjectDetailPage() {
               emptyMessage={t('progress:milestones.empty')}
               rowHeight={36}
             />
+          </div>
+        </div>
+      )}
+
+      {tab === 'materials' && (
+        <div className="space-y-6">
+          <div className="card p-6">
+            <h3 className="mb-3 font-semibold">{t('progress:projMaterials.title')}</h3>
+            {matLoading ? (
+              <PanelLoading />
+            ) : projMaterials.length === 0 ? (
+              <p className="py-3 text-sm text-gray-500">{t('progress:projMaterials.empty')}</p>
+            ) : (
+              <div className="table-container">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{t('progress:projMaterials.itemNumber')}</th>
+                      <th>{t('progress:projMaterials.description')}</th>
+                      <th>{t('progress:projMaterials.category')}</th>
+                      <th>{t('progress:projMaterials.uom')}</th>
+                      <th className="!text-end">{t('progress:projMaterials.unitCost')}</th>
+                      <th className="!text-end">{t('progress:projMaterials.stock')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projMaterials.map((m) => (
+                      <tr key={m.id}>
+                        <td className="font-medium font-mono text-sm">{m.item_number}</td>
+                        <td>{m.short_description}</td>
+                        <td className="text-sm text-gray-500">{m.category_name ?? '—'}</td>
+                        <td className="text-sm text-gray-500">{m.uom}</td>
+                        <td className="text-end">{m.unit_cost != null ? formatMoney(m.unit_cost) : '—'}</td>
+                        <td className="text-end font-semibold">{(projStock.get(m.id) ?? 0).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="card p-6">
+            <h3 className="mb-3 font-semibold">{t('progress:projMaterials.recentMovements')}</h3>
+            {projMovements.length === 0 ? (
+              <p className="py-3 text-sm text-gray-500">{t('progress:projMaterials.noMovements')}</p>
+            ) : (
+              <div className="table-container">
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{t('common:labels.number')}</th>
+                      <th>{t('common:labels.type')}</th>
+                      <th>{t('common:labels.date')}</th>
+                      <th>{t('progress:projMaterials.description')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {projMovements.map((mv) => (
+                      <tr key={mv.id}>
+                        <td className="font-medium">{mv.movement_number}</td>
+                        <td><span className="badge badge-gray">{mv.movement_type}</span></td>
+                        <td className="text-sm text-gray-500">{formatDate(mv.created_at)}</td>
+                        <td className="text-sm text-gray-600">
+                          {(mv.material_movement_lines ?? [])
+                            .map((l) => `${(Array.isArray(l.materials) ? l.materials[0] : l.materials)?.item_number ?? ''} × ${l.quantity}`)
+                            .join(', ')}
+                          {mv.source_warehouse_id || mv.destination_warehouse_id
+                            ? ` · ${projWarehouses.get(mv.source_warehouse_id ?? '') ?? ''}${mv.source_warehouse_id && mv.destination_warehouse_id ? ' → ' : ''}${projWarehouses.get(mv.destination_warehouse_id ?? '') ?? ''}`
+                            : ''}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </div>
       )}

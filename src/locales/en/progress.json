@@ -12,7 +12,8 @@
   "tabs": {
     "details": "Details",
     "activities": "BOQ / Activities",
-    "milestones": "Milestones"
+    "milestones": "Milestones",
+    "materials": "Materials"
   },
   "activities": {
     "add": "Add Activity",
@@ -133,5 +134,17 @@
     "saved": "{{count}} progress entries saved",
     "overrunConfirm": "{{count}} row(s) exceed the remaining target by more than 20% — I confirm the overrun",
     "notAssignedYet": "This link's work order is not assigned yet — progress cannot be recorded"
+  },
+  "projMaterials": {
+    "title": "Project Materials",
+    "itemNumber": "Code",
+    "description": "Description",
+    "category": "Category",
+    "uom": "UOM",
+    "unitCost": "Unit Cost",
+    "stock": "Stock (all warehouses)",
+    "empty": "No materials assigned to this project yet",
+    "recentMovements": "Recent movements",
+    "noMovements": "No movements for this project yet"
   }
 }

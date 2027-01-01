@@ -64,6 +64,11 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
         return
       }
       setForm(emptyForm)
+      // Append the returned row immediately so the chain re-renders in the
+      // same view even before the refetch lands, then sync with the server.
+      const inserted = data as PermitIssue
+      setIssues((prev) => [...prev, inserted])
+      onChangedRef.current?.([...issues, inserted])
       await load()
     } catch (ex) {
       setError(ex instanceof Error ? ex.message : t('permits:issues.saveFailed'))

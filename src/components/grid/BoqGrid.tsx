@@ -6,7 +6,8 @@ import { Plus, Save, Trash2, ClipboardPaste } from 'lucide-react'
 import { Datasheet, comboboxEditor, numberEditor, readOnlyCell } from '@/components/grid/Datasheet'
 import type { ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
-import { parseClipboard, transformers, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { parseClipboard, readClipboardText, transformers, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { PasteFallbackModal } from '@/components/PasteFallbackModal'
 import type { Column } from 'react-data-grid'
 import type { WorkOrderBOQ, Material } from '@/types'
 
@@ -39,6 +40,10 @@ function nextTempId(): string {
   return `_boq_${++tempIdCounter}`
 }
 
+// Paste fill order — read-only columns consume their column slot but are
+// skipped on write, so a full spreadsheet row lands fields correctly.
+const PASTE_ORDER = ['material_id', 'short_description', 'uom', 'planned_quantity']
+
 interface BoqGridProps {
   workOrderId: string
   materials: Material[]
@@ -54,7 +59,10 @@ export function BoqGrid({ workOrderId, materials, onDirtyChange }: BoqGridProps)
   const [success, setSuccess] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [pasteErrors, setPasteErrors] = useState<string | null>(null)
+  const [pasteModalOpen, setPasteModalOpen] = useState(false)
   const gridContainerRef = useRef<HTMLDivElement>(null)
+  const materialsRef = useRef<Material[]>(materials)
+  materialsRef.current = materials
 
   // Material combobox items
   const materialItems: ComboboxItem[] = useMemo(
@@ -70,10 +78,12 @@ export function BoqGrid({ workOrderId, materials, onDirtyChange }: BoqGridProps)
     [materials]
   )
 
-  // Flatten joined material fields onto the row object used by the grid
+  // Flatten joined material fields onto the row object used by the grid.
+  // Reads materialsRef so fetchData's identity stays stable across parent
+  // re-renders (the parent passes a fresh filtered array each render).
   const withMaterialFields = useCallback((row: BoqRow) => {
     if (!row.material_id) return row
-    const mat = materials.find((m) => m.id === row.material_id)
+    const mat = materialsRef.current.find((m) => m.id === row.material_id)
     const joined = ((row as unknown) as Record<string, unknown>).materials as { item_number?: string; short_description?: string; uom?: string } | undefined
     return {
       ...row,
@@ -81,17 +91,18 @@ export function BoqGrid({ workOrderId, materials, onDirtyChange }: BoqGridProps)
       short_description: mat?.short_description ?? joined?.short_description,
       uom: mat?.uom ?? joined?.uom,
     }
-  }, [materials])
+  }, [])
 
   // Fetch BOQ data
   const fetchData = useCallback(async () => {
-    if (!workOrderId) return
+    if (!workOrderId) { setRows([]); setLoading(false); return }
     setLoading(true)
-    const { data } = await supabase
+    const { data, error: err } = await supabase
       .from('work_order_boq')
-      .select('*, materials!inner(item_number, short_description, uom, category_id)')
+      .select('*, materials(item_number, short_description, uom, category_id)')
       .eq('work_order_id', workOrderId)
       .order('created_at')
+    if (err) setError(err.message)
     setRows((data ?? []).map((r) => withMaterialFields(r as BoqRow)) as BoqRow[])
     setLoading(false)
   }, [workOrderId, withMaterialFields])
@@ -245,51 +256,99 @@ export function BoqGrid({ workOrderId, materials, onDirtyChange }: BoqGridProps)
     { key: 'planned_quantity', required: true, transform: transformers.toNumber },
   ], [])
 
+  const applyPastedText = useCallback((text: string) => {
+    if (!text.trim()) return
+    const result = parseClipboard(text, pasteSchema)
+    if (result.hasErrors) {
+      const errorLines = result.errors.map((e) => t('workOrders:boq.pasteErrorRow', { row: e.rowIndex + 1, message: e.message })).join('\n')
+      setPasteErrors(errorLines)
+      return
+    }
+    setPasteErrors(null)
+    // Match item_number to materials
+    const newRows: BoqRow[] = []
+    for (const r of result.rows) {
+      const itemNumber = String(r.item_number ?? '')
+      const mat = materialsRef.current.find((m) => m.item_number.toLowerCase() === itemNumber.toLowerCase())
+      if (!mat) {
+        setPasteErrors(t('workOrders:boq.errors.materialNotFound', { item: itemNumber }))
+        continue
+      }
+      const tempId = nextTempId()
+      newRows.push({
+        id: tempId,
+        company_id: '',
+        work_order_id: workOrderId,
+        material_id: mat.id,
+        planned_quantity: Number(r.planned_quantity),
+        created_at: new Date().toISOString(),
+        item_number: mat.item_number,
+        short_description: mat.short_description,
+        uom: mat.uom,
+        _isNew: true,
+        _dirty: true,
+        _tempId: tempId,
+      })
+    }
+    if (newRows.length > 0) {
+      setRows((prev) => [...prev, ...newRows])
+      setSuccess(t('workOrders:boq.pasteSuccess', { count: newRows.length }))
+      setTimeout(() => setSuccess(null), 4000)
+    }
+  }, [pasteSchema, workOrderId, t])
+
   const handlePaste = async () => {
     try {
-      const text = await navigator.clipboard.readText()
+      const text = await readClipboardText()
       if (!text.trim()) return
-      const result = parseClipboard(text, pasteSchema)
-      if (result.hasErrors) {
-        const errorLines = result.errors.map((e) => t('workOrders:boq.pasteErrorRow', { row: e.rowIndex + 1, message: e.message })).join('\n')
-        setPasteErrors(errorLines)
-        return
-      }
-      setPasteErrors(null)
-      // Match item_number to materials
-      const newRows: BoqRow[] = []
-      for (const r of result.rows) {
-        const itemNumber = String(r.item_number ?? '')
-        const mat = materials.find((m) => m.item_number.toLowerCase() === itemNumber.toLowerCase())
-        if (!mat) {
-          setPasteErrors(t('workOrders:boq.errors.materialNotFound', { item: itemNumber }))
-          continue
-        }
-        const tempId = nextTempId()
-        newRows.push({
-          id: tempId,
-          company_id: '',
-          work_order_id: workOrderId,
-          material_id: mat.id,
-          planned_quantity: Number(r.planned_quantity),
-          created_at: new Date().toISOString(),
-          item_number: mat.item_number,
-          short_description: mat.short_description,
-          uom: mat.uom,
-          _isNew: true,
-          _dirty: true,
-          _tempId: tempId,
-        })
-      }
-      if (newRows.length > 0) {
-        setRows((prev) => [...prev, ...newRows])
-        setSuccess(t('workOrders:boq.pasteSuccess', { count: newRows.length }))
-        setTimeout(() => setSuccess(null), 4000)
-      }
+      applyPastedText(text)
     } catch {
-      setError(t('workOrders:boq.errors.clipboardFailed'))
+      setPasteModalOpen(true)
     }
   }
+
+  // Cell-anchored paste: fills from the focused cell across rows/columns.
+  // Read-only columns are skipped but still consume their column slot, so a
+  // full copied spreadsheet row (item, desc, uom, qty) lands correctly.
+  const handlePasteCells = useCallback(({ startRowIdx, startColumnKey, cells }: { startRowIdx: number; startColumnKey: string | null; cells: string[][] }) => {
+    const startCol = Math.max(0, PASTE_ORDER.indexOf(startColumnKey ?? 'material_id'))
+    setPasteErrors(null)
+    setRows((prev) => {
+      const next = [...prev]
+      cells.forEach((cellsRow, r) => {
+        const idx = startRowIdx + r
+        let row = next[idx]
+        if (!row) {
+          const tempId = nextTempId()
+          row = {
+            id: tempId, company_id: '', work_order_id: workOrderId, material_id: '',
+            planned_quantity: 0, created_at: new Date().toISOString(),
+            _isNew: true, _dirty: true, _tempId: tempId,
+          }
+          next.push(row)
+        }
+        row = { ...row, _dirty: true }
+        next[idx] = row
+        cellsRow.forEach((val, c) => {
+          const key = PASTE_ORDER[startCol + c]
+          if (key === 'material_id' && val) {
+            const mat = materialsRef.current.find((m) => m.item_number.toLowerCase() === val.toLowerCase())
+            if (mat) {
+              row.material_id = mat.id
+              row.item_number = mat.item_number
+              row.short_description = mat.short_description
+              row.uom = mat.uom
+            } else {
+              setPasteErrors(t('workOrders:boq.errors.materialNotFound', { item: val }))
+            }
+          } else if (key === 'planned_quantity' && val !== '') {
+            row.planned_quantity = parseFloat(val) || 0
+          }
+        })
+      })
+      return next
+    })
+  }, [workOrderId, t])
 
   // ============================================================================
   // Keyboard shortcuts
@@ -377,12 +436,22 @@ export function BoqGrid({ workOrderId, materials, onDirtyChange }: BoqGridProps)
           columns={columns}
           rows={rows}
           onRowsChange={handleRowsChange}
+          onPasteCells={handlePasteCells}
           rowKeyGetter={rowKeyGetter}
           dirtyRowIds={dirtyRowIds}
           emptyMessage={t('workOrders:boq.empty')}
           rowHeight={34}
         />
       </div>
+
+      <PasteFallbackModal
+        open={pasteModalOpen}
+        onClose={() => setPasteModalOpen(false)}
+        title={t('workOrders:boq.pasteFallbackTitle')}
+        hint={t('workOrders:boq.pasteFallbackHint')}
+        applyLabel={t('workOrders:boq.pasteApply')}
+        onApply={(text) => { setPasteModalOpen(false); applyPastedText(text) }}
+      />
 
       <ConfirmDialog
         open={!!deleteId}

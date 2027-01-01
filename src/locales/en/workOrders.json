@@ -74,7 +74,10 @@
     "plannedQuantity": "Planned Quantity",
     "saveSuccess": "{{count}} BOQ item(s) saved",
     "saveTitle": "Save changes (Ctrl+S)",
-    "selectMaterial": "Select material..."
+    "selectMaterial": "Select material...",
+    "pasteFallbackTitle": "Paste rows",
+    "pasteFallbackHint": "Clipboard access was blocked — paste the copied rows here (Ctrl+V), then click Apply.",
+    "pasteApply": "Apply"
   },
   "create": {
     "title": "Add Work Order",

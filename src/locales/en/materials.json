@@ -11,7 +11,8 @@
     "longDescription": "Long Description",
     "unitCost": "Unit Cost (SAR)",
     "project": "Project",
-    "allProjects": "Shared / all projects"
+    "allProjects": "Shared / all projects",
+    "unassigned": "Unassigned"
   },
   "buttons": {
     "addRow": "Add Row",
@@ -38,5 +39,8 @@
     "uomRequired": "UOM is required"
   },
   "pasteValidationErrors": "Paste validation errors:",
-  "allFilter": "All materials"
+  "allFilter": "All materials",
+  "pasteFallbackTitle": "Paste rows",
+  "pasteFallbackHint": "Clipboard access was blocked — paste the copied rows here (Ctrl+V), then click Apply.",
+  "pasteApply": "Apply"
 }

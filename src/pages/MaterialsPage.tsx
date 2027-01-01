@@ -9,7 +9,8 @@ import { Datasheet, comboboxEditor, textCellEditor, checkboxCell, readOnlyCell, 
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import type { ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
-import { parseClipboard, transformers, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { parseClipboard, readClipboardText, transformers, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { PasteFallbackModal } from '@/components/PasteFallbackModal'
 import { formatNumber } from '@/lib/utils'
 import type { Column } from 'react-data-grid'
 import type { Material, MaterialCategory, Project } from '@/types'
@@ -28,6 +29,9 @@ function nextTempId(): string {
   return `_new_${++tempIdCounter}`
 }
 
+// Paste fill order — follows the rendered column order.
+const PASTE_KEYS = ['item_number', 'short_description', 'long_description', 'category_id', 'project_id', 'uom', 'unit_cost', 'is_active']
+
 export function MaterialsPage() {
   const { t } = useTranslation('materials')
   const [rows, setRows] = useState<MaterialRow[]>([])
@@ -42,6 +46,7 @@ export function MaterialsPage() {
   const [catModalOpen, setCatModalOpen] = useState(false)
   const [newCat, setNewCat] = useState('')
   const [pasteErrors, setPasteErrors] = useState<string | null>(null)
+  const [pasteModalOpen, setPasteModalOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [qrMaterial, setQrMaterial] = useState<MaterialRow | null>(null)
   const gridContainerRef = useRef<HTMLDivElement>(null)
@@ -57,14 +62,14 @@ export function MaterialsPage() {
     [categories]
   )
 
-  // Project combobox items — empty = shared company material (all projects)
+  // Project combobox items — empty = unassigned (legacy/shared) material
   const projectItems: ComboboxItem[] = useMemo(
-    () => [{ id: '', label: t('materials:columns.allProjects') }, ...projects.map((p) => ({ id: p.id, label: p.name, code: p.code }))],
+    () => [{ id: '', label: t('materials:columns.unassigned') }, ...projects.map((p) => ({ id: p.id, label: p.name, code: p.code }))],
     [projects, t]
   )
 
   const projectLabel = useCallback(
-    (id: string) => id ? (projects.find((p) => p.id === id)?.name ?? '') : t('materials:columns.allProjects'),
+    (id: string) => id ? (projects.find((p) => p.id === id)?.name ?? '') : t('materials:columns.unassigned'),
     [projects, t]
   )
 
@@ -256,44 +261,50 @@ export function MaterialsPage() {
     { key: 'long_description', transform: transformers.toNullIfEmpty },
   ], [])
 
+  const applyPastedText = useCallback((text: string) => {
+    if (!text.trim()) return
+    const result = parseClipboard(text, pasteSchema)
+    if (result.hasErrors) {
+      const errorLines = result.errors.map((e) => `Row ${e.rowIndex + 1}: ${e.message}`).join('\n')
+      setPasteErrors(errorLines)
+      return
+    }
+    setPasteErrors(null)
+    // Add parsed rows as new materials
+    const newRows: MaterialRow[] = result.rows.map((r) => {
+      const tempId = nextTempId()
+      return {
+        id: tempId,
+        company_id: '',
+        item_number: String(r.item_number ?? ''),
+        short_description: String(r.short_description ?? ''),
+        long_description: (r.long_description as string) ?? null,
+        category_id: null,
+        uom: String(r.uom ?? ''),
+        unit_cost: null,
+        is_active: true,
+        project_id: null,
+        created_at: new Date().toISOString(),
+        _isNew: true,
+        _dirty: true,
+        _tempId: tempId,
+      }
+    })
+    setRows((prev) => [...prev, ...newRows])
+    setSuccess(t('materials:pasted', { count: newRows.length }))
+    setTimeout(() => setSuccess(null), 4000)
+  }, [pasteSchema, t])
+
   const handlePaste = async () => {
     try {
-      const text = await navigator.clipboard.readText()
+      const text = await readClipboardText()
       if (!text.trim()) return
-      const result = parseClipboard(text, pasteSchema)
-      if (result.hasErrors) {
-        const errorLines = result.errors.map((e) => `Row ${e.rowIndex + 1}: ${e.message}`).join('\n')
-        setPasteErrors(errorLines)
-        return
-      }
-      setPasteErrors(null)
-      // Add parsed rows as new materials
-      const newRows: MaterialRow[] = result.rows.map((r) => {
-        const tempId = nextTempId()
-        return {
-          id: tempId,
-          company_id: '',
-          item_number: String(r.item_number ?? ''),
-          short_description: String(r.short_description ?? ''),
-          long_description: (r.long_description as string) ?? null,
-          category_id: null,
-          uom: String(r.uom ?? ''),
-          unit_cost: null,
-          is_active: true,
-          project_id: null,
-          created_at: new Date().toISOString(),
-          _isNew: true,
-          _dirty: true,
-          _tempId: tempId,
-        }
-      })
-      setRows((prev) => [...prev, ...newRows])
-      setSuccess(t('materials:pasted', { count: newRows.length }))
-      setTimeout(() => setSuccess(null), 4000)
+      applyPastedText(text)
     } catch {
-      setError(t('materials:clipboardReadError'))
+      setPasteModalOpen(true)
     }
   }
+
 
   // ============================================================================
   // Keyboard shortcuts
@@ -322,6 +333,58 @@ export function MaterialsPage() {
         r.short_description.toLowerCase().includes(q)
     )
   }, [rows, search, fProject])
+
+  // Cell-anchored paste: fills from the focused cell across rows/columns.
+  // Column keys follow the rendered column order; combobox columns resolve
+  // pasted text against category/project names. Displayed index maps back
+  // through filteredRows so it works while a filter is active.
+  const handlePasteCells = useCallback(({ startRowIdx, startColumnKey, cells }: { startRowIdx: number; startColumnKey: string | null; cells: string[][] }) => {
+    const startCol = Math.max(0, PASTE_KEYS.indexOf(startColumnKey ?? 'item_number'))
+    setPasteErrors(null)
+    setRows((prev) => {
+      const next = [...prev]
+      cells.forEach((cellsRow, r) => {
+        const idx = startRowIdx + r
+        const displayed = filteredRows[idx]
+        let row: MaterialRow
+        if (displayed) {
+          const realIdx = next.findIndex((x) => rowKeyGetter(x) === rowKeyGetter(displayed))
+          row = { ...next[realIdx], _dirty: true }
+          next[realIdx] = row
+        } else {
+          const tempId = nextTempId()
+          row = {
+            id: tempId, company_id: '', item_number: '', short_description: '',
+            long_description: null, category_id: null, uom: '', unit_cost: null,
+            is_active: true, project_id: null, created_at: new Date().toISOString(),
+            _isNew: true, _dirty: true, _tempId: tempId,
+          }
+          next.push(row)
+        }
+        cellsRow.forEach((val, c) => {
+          const key = PASTE_KEYS[startCol + c]
+          if (!key) return
+          if (key === 'category_id') {
+            const cat = categories.find((x) => x.name.toLowerCase() === val.toLowerCase())
+            if (val === '') row.category_id = null
+            else if (cat) row.category_id = cat.id
+          } else if (key === 'project_id') {
+            const p = projects.find((x) => x.name.toLowerCase() === val.toLowerCase() || x.code.toLowerCase() === val.toLowerCase())
+            row.project_id = p ? p.id : null
+          } else if (key === 'unit_cost') {
+            row.unit_cost = val === '' ? null : (parseFloat(val) || 0)
+          } else if (key === 'is_active') {
+            row.is_active = !/^(0|false|no|inactive)$/i.test(val)
+          } else {
+            ;(row as unknown as Record<string, unknown>)[key] = val
+          }
+        })
+      })
+      return next
+    })
+    setSuccess(t('materials:pasted', { count: cells.length }))
+    setTimeout(() => setSuccess(null), 4000)
+  }, [filteredRows, categories, projects, rowKeyGetter, t])
 
   // ============================================================================
   // Column definitions
@@ -450,7 +513,7 @@ export function MaterialsPage() {
         <select value={fProject} onChange={(e) => setFProject(e.target.value)} className="input w-48">
           <option value="">{t('materials:columns.project')}: {t('materials:allFilter')}</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          <option value="__shared__">{t('materials:columns.allProjects')}</option>
+          <option value="__shared__">{t('materials:columns.unassigned')}</option>
         </select>
         <button onClick={handlePaste} className="btn btn-secondary" title={t('materials:buttons.paste')}>
           <ClipboardPaste className="h-4 w-4" /> {t('materials:buttons.paste')}
@@ -477,12 +540,22 @@ export function MaterialsPage() {
           columns={columns}
           rows={filteredRows}
           onRowsChange={handleRowsChange}
+          onPasteCells={handlePasteCells}
           rowKeyGetter={rowKeyGetter}
           dirtyRowIds={dirtyRowIds}
           emptyMessage={t('materials:empty')}
           rowHeight={38}
         />
       </div>
+
+      <PasteFallbackModal
+        open={pasteModalOpen}
+        onClose={() => setPasteModalOpen(false)}
+        title={t('materials:pasteFallbackTitle')}
+        hint={t('materials:pasteFallbackHint')}
+        applyLabel={t('materials:pasteApply')}
+        onApply={(text) => { setPasteModalOpen(false); applyPastedText(text) }}
+      />
 
       <div className="lg:hidden">
         <MobileCardList

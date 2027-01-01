@@ -148,7 +148,10 @@
     "newMaterial": "New Material",
     "scanWithCamera": "Scan barcode with camera",
     "unitCost": "Unit Cost",
-    "selectProject": "Select project..."
+    "selectProject": "Select project...",
+    "pasteFallbackTitle": "Paste from clipboard",
+    "pasteFallbackHint": "Clipboard access was blocked by the browser. Copy your spreadsheet rows, then paste them into this box (Ctrl+V) and apply.",
+    "pasteApply": "Apply paste"
   },
   "stock": {
     "title": "Stock Balances",
@@ -160,7 +163,10 @@
     "material": "Material",
     "balance": "Balance",
     "totalAll": "All warehouses",
-    "empty": "No balances yet"
+    "empty": "No balances yet",
+    "allProjects": "All projects",
+    "project": "Project",
+    "unassigned": "Unassigned"
   },
   "allProjects": "All projects"
 }

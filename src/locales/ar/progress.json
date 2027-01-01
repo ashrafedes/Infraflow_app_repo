@@ -12,7 +12,8 @@
   "tabs": {
     "details": "التفاصيل",
     "activities": "بنود المشروع / الأنشطة",
-    "milestones": "المعالم"
+    "milestones": "المعالم",
+    "materials": "المواد"
   },
   "activities": {
     "add": "إضافة نشاط",
@@ -133,5 +134,17 @@
     "saved": "تم حفظ {{count}} سجل تقدم",
     "overrunConfirm": "{{count}} صف تتجاوز المتبقي بأكثر من 20% — أؤكد التجاوز",
     "notAssignedYet": "أمر عمل هذا اللينك غير معمّد بعد — لا يمكن تسجيل إنجاز قبل التعميد"
+  },
+  "projMaterials": {
+    "title": "مواد المشروع",
+    "itemNumber": "الكود",
+    "description": "الوصف",
+    "category": "الفئة",
+    "uom": "الوحدة",
+    "unitCost": "التكلفة",
+    "stock": "الرصيد (كل المستودعات)",
+    "empty": "لا توجد مواد مخصصة لهذا المشروع بعد",
+    "recentMovements": "أحدث الحركات",
+    "noMovements": "لا توجد حركات لهذا المشروع بعد"
   }
 }

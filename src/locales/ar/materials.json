@@ -11,7 +11,8 @@
     "longDescription": "الوصف التفصيلي",
     "unitCost": "تكلفة الوحدة (ريال)",
     "project": "المشروع",
-    "allProjects": "مشترك / كل المشاريع"
+    "allProjects": "مشترك / كل المشاريع",
+    "unassigned": "غير معيّن"
   },
   "buttons": {
     "addRow": "إضافة صف",
@@ -38,5 +39,8 @@
     "shortDescriptionRequired": "الوصف المختصر مطلوب",
     "uomRequired": "وحدة القياس مطلوبة"
   },
-  "allFilter": "كل المواد"
+  "allFilter": "كل المواد",
+  "pasteFallbackTitle": "لصق الصفوف",
+  "pasteFallbackHint": "تعذر الوصول إلى الحافظة — الصق الصفوف المنسوخة هنا (Ctrl+V) ثم اضغط تطبيق.",
+  "pasteApply": "تطبيق"
 }

@@ -50,12 +50,19 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
 
   const run = async (action: PromiseLike<{ error: { message: string } | null }>) => {
     setBusy(true); setError(null)
-    const { error: err } = await action
-    if (err) setError(err.message)
-    await load()
-    setBusy(false)
-    if (!err) await onChange?.()
-    return !err
+    let ok = false
+    try {
+      const { error: err } = await action
+      if (err) setError(err.message)
+      else ok = true
+      await load()
+    } catch (ex) {
+      setError(ex instanceof Error ? ex.message : t('workOrders:items.invalid'))
+    } finally {
+      setBusy(false)
+    }
+    if (ok) await onChange?.()
+    return ok
   }
 
   const addItem = async (e: React.FormEvent) => {
@@ -71,6 +78,8 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
     const value = Number(input.value)
     if (value === Number(item.qty)) return
     if (!(value > 0)) { input.value = String(item.qty); setError(t('workOrders:items.invalid')); return }
+    // Apply locally first so the row total and WO value recalculate immediately.
+    setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, qty: value } : x)))
     run(supabase.from('work_order_items').update({ qty: value }).eq('id', item.id))
   }
 
@@ -114,7 +123,7 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
                     <td className="text-end">
                       {isAdmin ? (
                         <input
-                          key={i.qty} type="number" min="0" step="any" defaultValue={i.qty} disabled={busy}
+                          key={i.qty} type="number" min="0" step="any" defaultValue={i.qty}
                           aria-label={t('workOrders:items.qty')} className="input w-28 text-end"
                           onBlur={(e) => updateQty(i, e.currentTarget)}
                           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}

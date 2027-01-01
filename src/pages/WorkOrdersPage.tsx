@@ -115,6 +115,12 @@ export function WorkOrdersPage() {
 
   const selectedWo = useMemo(() => rows.find((r) => r.id === selectedId) ?? null, [rows, selectedId])
 
+  // Stable reference so BoqGrid doesn't re-derive rows on every parent render.
+  const woMaterials = useMemo(
+    () => materials.filter((m) => !m.project_id || m.project_id === selectedWo?.project_id),
+    [materials, selectedWo?.project_id],
+  )
+
   const dirtyRowIds = useMemo(() => {
     const ids = new Set<string>()
     rows.forEach((r) => { if (r._dirty) ids.add(r.id) })
@@ -581,7 +587,7 @@ export function WorkOrdersPage() {
                   <div className="card p-6">
                     <BoqGrid
                       workOrderId={selectedWo.id}
-                      materials={materials.filter((m) => !m.project_id || m.project_id === selectedWo.project_id)}
+                      materials={woMaterials}
                       onDirtyChange={setBoqDirty}
                     />
                   </div>

@@ -9,7 +9,8 @@ import { SearchableCombobox, type ComboboxItem } from '@/components/combobox/Sea
 import { Datasheet, comboboxEditor, numberEditor, textCellEditor, readOnlyCell } from '@/components/grid/Datasheet'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
-import { parseClipboard, transformers, validators, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { parseClipboard, readClipboardText, transformers, validators, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { PasteFallbackModal } from '@/components/PasteFallbackModal'
 import { Plus, Save, Trash2, ArrowLeft, ClipboardPaste, Copy, ScanLine, ListChecks } from 'lucide-react'
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal'
 import type { Column } from 'react-data-grid'
@@ -54,6 +55,7 @@ export function NewMovementPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pasteErrors, setPasteErrors] = useState<string | null>(null)
+  const [pasteModalOpen, setPasteModalOpen] = useState(false)
 
   // Header fields
   const [searchParams] = useSearchParams()
@@ -608,42 +610,90 @@ export function NewMovementPage() {
     { key: 'notes', transform: transformers.toNullIfEmpty },
   ], [])
 
+  const applyPastedText = useCallback((text: string) => {
+    if (!text.trim()) return
+    const result = parseClipboard(text, pasteSchema)
+    if (result.hasErrors) {
+      const errorLines = result.errors.map((e) => `Row ${e.rowIndex + 1}: ${e.message}`).join('\n')
+      setPasteErrors(errorLines)
+      return
+    }
+    setPasteErrors(null)
+    // Map material_id (could be item_number) to actual material id
+    const newLines: MovementLineRow[] = result.rows.map((r) => {
+      const itemNo = String(r.material_id ?? '')
+      // Try to find by item_number first, then by id
+      const mat = materials.find((m) => m.item_number.toLowerCase() === itemNo.toLowerCase()) ??
+        materials.find((m) => m.id === itemNo)
+      return {
+        _id: nextLineId(),
+        material_id: mat?.id ?? '',
+        quantity: r.quantity as number,
+        notes: (r.notes as string) ?? '',
+        short_description: mat?.short_description ?? '',
+        uom: mat?.uom ?? '',
+        available_balance: mat ? (balances[mat.id] ?? 0) : null,
+      }
+    })
+    // Replace empty lines or append
+    setLines((prev) => {
+      const hasData = prev.some((l) => l.material_id || l.quantity)
+      return hasData ? [...prev, ...newLines] : newLines
+    })
+  }, [pasteSchema, materials, balances])
+
   const handlePaste = async () => {
     try {
-      const text = await navigator.clipboard.readText()
+      const text = await readClipboardText()
       if (!text.trim()) return
-      const result = parseClipboard(text, pasteSchema)
-      if (result.hasErrors) {
-        const errorLines = result.errors.map((e) => `Row ${e.rowIndex + 1}: ${e.message}`).join('\n')
-        setPasteErrors(errorLines)
-        return
-      }
-      setPasteErrors(null)
-      // Map material_id (could be item_number) to actual material id
-      const newLines: MovementLineRow[] = result.rows.map((r) => {
-        const itemNo = String(r.material_id ?? '')
-        // Try to find by item_number first, then by id
-        const mat = materials.find((m) => m.item_number.toLowerCase() === itemNo.toLowerCase()) ??
-          materials.find((m) => m.id === itemNo)
-        return {
-          _id: nextLineId(),
-          material_id: mat?.id ?? '',
-          quantity: r.quantity as number,
-          notes: (r.notes as string) ?? '',
-          short_description: mat?.short_description ?? '',
-          uom: mat?.uom ?? '',
-          available_balance: mat ? (balances[mat.id] ?? 0) : null,
-        }
-      })
-      // Replace empty lines or append
-      setLines((prev) => {
-        const hasData = prev.some((l) => l.material_id || l.quantity)
-        return hasData ? [...prev, ...newLines] : newLines
-      })
+      applyPastedText(text)
     } catch {
-      setError(t('movements:new.clipboardReadFailed'))
+      setPasteModalOpen(true)
     }
   }
+
+  // Cell-anchored paste: fills from the focused cell across rows/columns.
+  // Read-only columns (description, uom, available) consume their slot but
+  // are skipped on write, so a full copied row lands fields correctly.
+  const PASTE_ORDER = ['material_id', 'short_description', 'uom', 'available_balance', 'quantity', 'notes', '_actions']
+  const handlePasteCells = useCallback(({ startRowIdx, startColumnKey, cells }: { startRowIdx: number; startColumnKey: string | null; cells: string[][] }) => {
+    const startCol = Math.max(0, PASTE_ORDER.indexOf(startColumnKey ?? 'material_id'))
+    setPasteErrors(null)
+    setLines((prev) => {
+      const next = [...prev]
+      cells.forEach((cellsRow, r) => {
+        const idx = startRowIdx + r
+        let line = next[idx]
+        if (!line) {
+          line = {
+            _id: nextLineId(), material_id: '', quantity: null, notes: '',
+            short_description: '', uom: '', available_balance: null,
+          }
+          next.push(line)
+        }
+        line = { ...line }
+        next[idx] = line
+        cellsRow.forEach((val, c) => {
+          const key = PASTE_ORDER[startCol + c]
+          if (key === 'material_id' && val) {
+            const mat = materials.find((m) => m.item_number.toLowerCase() === val.toLowerCase()) ??
+              materials.find((m) => m.id === val)
+            if (mat) {
+              line.material_id = mat.id
+              line.short_description = mat.short_description
+              line.uom = mat.uom
+              line.available_balance = balances[mat.id] ?? 0
+            }
+          } else if (key === 'quantity' && val !== '') {
+            line.quantity = parseFloat(val) || 0
+          } else if (key === 'notes') {
+            line.notes = val
+          }
+        })
+      })
+      return next
+    })
+  }, [materials, balances])
 
   // ============================================================================
   // Keyboard shortcuts
@@ -1208,6 +1258,7 @@ export function NewMovementPage() {
             columns={columns}
             rows={lines}
             onRowsChange={handleRowsChange}
+            onPasteCells={handlePasteCells}
             rowKeyGetter={(row) => row._id}
             onAddRow={handleAddRow}
             emptyMessage={t('movements:new.emptyLines')}
@@ -1216,6 +1267,15 @@ export function NewMovementPage() {
           />
         </div>
       </div>
+
+      <PasteFallbackModal
+        open={pasteModalOpen}
+        onClose={() => setPasteModalOpen(false)}
+        title={t('movements:new.pasteFallbackTitle')}
+        hint={t('movements:new.pasteFallbackHint')}
+        applyLabel={t('movements:new.pasteApply')}
+        onApply={(text) => { setPasteModalOpen(false); applyPastedText(text) }}
+      />
 
       {/* Unsaved changes blocker dialog */}
       {blocker?.state === 'blocked' && (
