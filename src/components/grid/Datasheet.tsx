@@ -264,6 +264,43 @@ export function numberEditor<R>(opts?: { min?: number; step?: string }) {
 }
 
 // ----------------------------------------------------------------------------
+// DateCellEditor — native date input; always commits YYYY-MM-DD or null
+// ----------------------------------------------------------------------------
+export function dateCellEditor<R>() {
+  function editor({ row, column, onRowChange, onClose }: RenderEditCellProps<R>) {
+    const currentValue = String((row as Record<string, unknown>)[column.key] ?? '')
+    const commit = (rawValue: string) => {
+      const value = rawValue || null
+      if (value !== (currentValue || null)) {
+        onRowChange({ ...row, [column.key]: value } as R, true)
+      }
+      onClose(true, false)
+    }
+    return (
+      <input
+        type="date"
+        defaultValue={currentValue}
+        autoFocus
+        className="h-full w-full border-0 bg-white px-2 text-sm outline-none"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            commit((e.target as HTMLInputElement).value)
+          } else if (e.key === 'Escape') {
+            e.stopPropagation()
+            onClose(false, false)
+          } else if (e.key === 'Tab') {
+            commit((e.target as HTMLInputElement).value)
+          }
+        }}
+        onBlur={(e) => commit(e.target.value)}
+      />
+    )
+  }
+  return editor
+}
+
+// ----------------------------------------------------------------------------
 // TextCellEditor — wraps react-data-grid's textEditor; null/undefined values are
 // normalized to '' so the input never receives value={null} (uncontrolled→controlled warnings)
 // ----------------------------------------------------------------------------

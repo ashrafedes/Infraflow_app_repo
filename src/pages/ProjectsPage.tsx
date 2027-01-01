@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner, Alert, DirtyBadge, ConfirmDialog } from '@/components/ui'
 import { Link } from 'react-router-dom'
 import { Plus, Save, Trash2, Eye } from 'lucide-react'
-import { Datasheet, textCellEditor, checkboxCell, comboboxEditor, readOnlyCell } from '@/components/grid/Datasheet'
+import { Datasheet, textCellEditor, checkboxCell, comboboxEditor, readOnlyCell, dateCellEditor } from '@/components/grid/Datasheet'
 import type { ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -24,6 +25,7 @@ function nextTempId(): string {
 
 export function ProjectsPage() {
   const { t } = useTranslation('masterData')
+  const { profile } = useAuth()
   const [rows, setRows] = useState<ProjectRow[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -60,6 +62,11 @@ export function ProjectsPage() {
     setError(null)
     if (!row.code?.trim()) { setError(t('common:validation.codeRequired')); return false }
     if (!row.name?.trim()) { setError(t('common:validation.nameRequired')); return false }
+    const isoDate = /^\d{4}-\d{2}-\d{2}$/
+    for (const field of ['start_date', 'end_date'] as const) {
+      const v = row[field]
+      if (v && !isoDate.test(v)) { setError(t('common:validation.invalidDate')); return false }
+    }
 
     const payload = {
       code: row.code.trim(),
@@ -75,14 +82,28 @@ export function ProjectsPage() {
     if (row._isNew) {
       const { data, error: err } = await supabase.from('projects').insert(payload).select('*').single()
       if (err) { setError(err.message); return false }
-      setRows((prev) => prev.map((r) => (r._tempId === row._tempId ? (data as ProjectRow) : r)))
+      // Seed the 7 default activities (client-side — editable/deletable)
+      const project = data as ProjectRow
+      if (profile?.company_id) {
+        const seeds = [
+          { code: 'TRENCH', name_en: 'Trenching',                name_ar: 'الحفر',            uom: 'm',     sequence: 10 },
+          { code: 'DUCT',   name_en: 'Duct Installation',        name_ar: 'تركيب المواسير',    uom: 'm',     sequence: 20 },
+          { code: 'PULL',   name_en: 'Cable Pulling',            name_ar: 'سحب الكابل',        uom: 'm',     sequence: 30 },
+          { code: 'BLOW',   name_en: 'Fibre Blowing',            name_ar: 'نفخ الفايبر',       uom: 'm',     sequence: 40 },
+          { code: 'SPLIC',  name_en: 'Splicing',                 name_ar: 'التلييس',           uom: 'point', sequence: 50 },
+          { code: 'ODB',    name_en: 'ODB/Closure Installation', name_ar: 'تركيب ODB/العلب',   uom: 'pcs',   sequence: 60 },
+          { code: 'TEST',   name_en: 'Testing & Commissioning',  name_ar: 'الاختبار والتشغيل', uom: 'point', sequence: 70 },
+        ].map((a) => ({ ...a, company_id: profile.company_id, project_id: project.id }))
+        await supabase.from('activities').insert(seeds)
+      }
+      setRows((prev) => prev.map((r) => (r._tempId === row._tempId ? project : r)))
     } else {
       const { data, error: err } = await supabase.from('projects').update(payload).eq('id', row.id).select('*').single()
       if (err) { setError(err.message); return false }
       setRows((prev) => prev.map((r) => (r.id === row.id ? { ...(data as ProjectRow) } : r)))
     }
     return true
-  }, [])
+  }, [profile])
 
   const saveAll = useCallback(async () => {
     const dirtyRows = rows.filter((r) => r._dirty)
@@ -175,8 +196,8 @@ export function ProjectsPage() {
     { key: 'name', name: t('common:labels.name'), width: 220, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
     { key: 'client', name: t('masterData:projects.columns.client'), width: 160, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
     { key: 'status', name: t('masterData:projects.columns.status'), width: 130, resizable: true, ...comboboxEditor<ProjectRow>(statusItems, statusLabel) },
-    { key: 'start_date', name: t('masterData:projects.columns.startDate'), width: 120, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
-    { key: 'end_date', name: t('masterData:projects.columns.endDate'), width: 120, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
+    { key: 'start_date', name: t('masterData:projects.columns.startDate'), width: 120, resizable: true, editable: true, renderEditCell: dateCellEditor<ProjectRow>() },
+    { key: 'end_date', name: t('masterData:projects.columns.endDate'), width: 120, resizable: true, editable: true, renderEditCell: dateCellEditor<ProjectRow>() },
     { key: 'description', name: t('masterData:projects.columns.description'), width: 220, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>(), renderCell: readOnlyCell<ProjectRow>() },
     { key: 'is_active', name: t('common:labels.isActive'), width: 70, renderCell: checkboxCell<ProjectRow>() },
     {

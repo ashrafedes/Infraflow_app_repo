@@ -126,7 +126,8 @@
   },
   "validation": {
     "codeRequired": "الرمز مطلوب",
-    "nameRequired": "الاسم مطلوب"
+    "nameRequired": "الاسم مطلوب",
+    "invalidDate": "تاريخ غير صالح — استخدم منتقي التاريخ لإدخال تاريخ صحيح"
   },
   "attachments": {
     "title": "المرفقات",

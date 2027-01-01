@@ -66,7 +66,7 @@ export function DailyProgressReport({ search }: { search: string }) {
       })))
       setContractorOptions((con.data ?? []) as { id: string; name: string }[])
 
-      const pctMap = new Map(((ap.data ?? []) as ActivityProgress[]).map((p) => [p.activity_id, p.progress_pct]))
+      const targetMap = new Map(((ap.data ?? []) as ActivityProgress[]).map((p) => [p.activity_id, Number(p.target_qty)]))
       const raw = ((en.data ?? []) as {
         entry_date: string; project_id: string; activity_id: string; link_code: string | null
         qty_done: number; contractor_id: string | null
@@ -95,7 +95,10 @@ export function DailyProgressReport({ search }: { search: string }) {
           link_code: e.link_code ?? '',
           qty_done: Number(e.qty_done),
           cumulative: cum,
-          progress_pct: pctMap.get(e.activity_id) ?? 0,
+          progress_pct: (() => {
+            const target = targetMap.get(e.activity_id) ?? 0
+            return target > 0 ? (cum / target) * 100 : 0
+          })(),
         }
       })
       setRows(mapped.sort((a, b) => b.entry_date.localeCompare(a.entry_date)))

@@ -154,10 +154,15 @@ export function MaterialsPage() {
   // ============================================================================
   const addNewRow = useCallback(() => {
     const tempId = nextTempId()
+    // Auto-generate the next MAT-#### item number; the cell stays editable
+    const maxSeq = rows.reduce((max, r) => {
+      const m = /^MAT-(\d+)$/i.exec(r.item_number?.trim() ?? '')
+      return m ? Math.max(max, parseInt(m[1], 10)) : max
+    }, 0)
     const newRow: MaterialRow = {
       id: tempId,
       company_id: '',
-      item_number: '',
+      item_number: `MAT-${String(maxSeq + 1).padStart(4, '0')}`,
       short_description: '',
       long_description: null,
       category_id: null,
@@ -172,7 +177,7 @@ export function MaterialsPage() {
     }
     setRows((prev) => [...prev, newRow])
     // Focus will be handled by the grid after render
-  }, [])
+  }, [rows])
 
   // ============================================================================
   // Handle row changes (from inline editing)

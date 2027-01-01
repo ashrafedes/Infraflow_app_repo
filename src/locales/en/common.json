@@ -126,7 +126,8 @@
   },
   "validation": {
     "codeRequired": "Code is required",
-    "nameRequired": "Name is required"
+    "nameRequired": "Name is required",
+    "invalidDate": "Invalid date — use the date picker to enter a valid date"
   },
   "attachments": {
     "title": "Attachments",

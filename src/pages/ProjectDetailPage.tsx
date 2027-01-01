@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner, EmptyState, Alert, ConfirmDialog } from '@/components/ui'
-import { Datasheet, textCellEditor, numberEditor, checkboxCell, readOnlyCell } from '@/components/grid/Datasheet'
+import { Datasheet, textCellEditor, numberEditor, checkboxCell, readOnlyCell, dateCellEditor } from '@/components/grid/Datasheet'
 import { ArrowLeft, Plus, Save, Trash2, AlertTriangle } from 'lucide-react'
 import { cn, formatDate } from '@/lib/utils'
 import { computeProjectProgress, milestoneStatus, plannedPct } from '@/lib/progress'
@@ -169,13 +169,18 @@ export function ProjectDetailPage() {
   const saveMilestones = async () => {
     setError(null)
     const dirtyRows = milestones.filter((m) => m._dirty)
+    const isoDate = /^\d{4}-\d{2}-\d{2}$/
     for (const row of dirtyRows) {
       if (!row.name.trim()) { setError(t('common:validation.nameRequired')); return }
+      if ((row.planned_date && !isoDate.test(row.planned_date)) || (row.actual_date && !isoDate.test(row.actual_date))) {
+        setError(t('common:validation.invalidDate')); return
+      }
+      const w = row.weight === null || row.weight === undefined || row.weight === ('' as unknown) ? null : Number(row.weight)
       const payload = {
         company_id: profile!.company_id,
         project_id: id, name: row.name.trim(),
         planned_date: row.planned_date || null, actual_date: row.actual_date || null,
-        weight: row.weight === null || row.weight === undefined || row.weight === ('' as unknown) ? null : Number(row.weight),
+        weight: w !== null && isNaN(w) ? null : w,
       }
       if (row._isNew) {
         const { error: err } = await supabase.from('milestones').insert(payload)
@@ -277,8 +282,8 @@ export function ProjectDetailPage() {
 
   const milestoneColumns: readonly Column<MilestoneRow>[] = useMemo(() => [
     { key: 'name', name: t('common:labels.name'), width: 220, editable: () => isAdmin, renderEditCell: textCellEditor<MilestoneRow>(), cellClass: 'font-medium' },
-    { key: 'planned_date', name: t('progress:milestones.plannedDate'), width: 130, editable: () => isAdmin, renderEditCell: textCellEditor<MilestoneRow>(), renderCell: readOnlyCell<MilestoneRow>((v) => v ? formatDate(v as string) : '—') },
-    { key: 'actual_date', name: t('progress:milestones.actualDate'), width: 130, editable: () => isAdmin, renderEditCell: textCellEditor<MilestoneRow>(), renderCell: readOnlyCell<MilestoneRow>((v) => v ? formatDate(v as string) : '—') },
+    { key: 'planned_date', name: t('progress:milestones.plannedDate'), width: 130, editable: () => isAdmin, renderEditCell: dateCellEditor<MilestoneRow>(), renderCell: readOnlyCell<MilestoneRow>((v) => v ? formatDate(v as string) : '—') },
+    { key: 'actual_date', name: t('progress:milestones.actualDate'), width: 130, editable: () => isAdmin, renderEditCell: dateCellEditor<MilestoneRow>(), renderCell: readOnlyCell<MilestoneRow>((v) => v ? formatDate(v as string) : '—') },
     { key: 'weight', name: t('progress:milestones.weight'), width: 90, editable: () => isAdmin, renderEditCell: numberEditor<MilestoneRow>(), renderCell: readOnlyCell<MilestoneRow>((v) => v == null ? '—' : `${v}%`) },
     {
       key: '_status', name: t('progress:milestones.status'), width: 110, sortable: false,
