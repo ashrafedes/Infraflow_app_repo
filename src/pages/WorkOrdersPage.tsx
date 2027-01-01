@@ -11,6 +11,7 @@ import { AttachmentList } from '@/components/AttachmentList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { WorkOrderStatusPanel } from '@/components/WorkOrderStatusPanel'
+import { AsBuiltPanel } from '@/components/AsBuiltPanel'
 import { woStage, woStatusColors } from '@/lib/workOrderStatus'
 import { cn, formatMoney } from '@/lib/utils'
 import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Contractor, Material } from '@/types'
@@ -548,6 +549,8 @@ export function WorkOrdersPage() {
               <div className="card p-6">
                 <WorkItemsPanel workOrderId={selectedWo.id} projectId={selectedWo.project_id} onChange={fetchValues} />
               </div>
+
+              <div className="card p-6"><AsBuiltPanel workOrder={selectedWo} onChanged={fetchData} /></div>
 
               <div className="card p-6"><AssignmentPanel workOrder={selectedWo} onAssigned={fetchData} /></div>
 

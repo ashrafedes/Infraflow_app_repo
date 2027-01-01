@@ -134,5 +134,26 @@
     "reason": "Reason",
     "history": "Status history",
     "assignFirst": "Assign this work order to a contractor under a contract before starting it."
+  },
+  "asBuilt": {
+    "title": "As-Built",
+    "designed": "Designed",
+    "executed": "Executed",
+    "qty": "As-Built Qty",
+    "saveDraft": "Save draft",
+    "submitToClient": "Submit to client",
+    "approver": "Client approver name",
+    "approvalDate": "Approval date",
+    "clientApproved": "Client approved",
+    "clientRejected": "Client rejected",
+    "rejectReason": "Rejection reason",
+    "confirmRejection": "Confirm rejection",
+    "approvedBy": "Approved by {{approver}} on {{date}}",
+    "rejectedByClient": "Client rejected: {{reason}} — edit the quantities and resubmit.",
+    "status": {
+      "draft": "Draft",
+      "submitted": "Submitted to client",
+      "approved": "Client approved"
+    }
   }
 }

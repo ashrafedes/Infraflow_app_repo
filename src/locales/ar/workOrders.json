@@ -134,5 +134,26 @@
     "reason": "السبب",
     "history": "سجل الحالات",
     "assignFirst": "يجب تعميد أمر العمل على مقاول بموجب عقد قبل بدء التنفيذ."
+  },
+  "asBuilt": {
+    "title": "الأز بلت (As-Built)",
+    "designed": "التصميم",
+    "executed": "المنفذ",
+    "qty": "كمية الأز بلت",
+    "saveDraft": "حفظ المسودة",
+    "submitToClient": "إرسال للعميل",
+    "approver": "اسم معتمد العميل",
+    "approvalDate": "تاريخ الاعتماد",
+    "clientApproved": "اعتماد العميل",
+    "clientRejected": "رفض العميل",
+    "rejectReason": "سبب الرفض",
+    "confirmRejection": "تأكيد الرفض",
+    "approvedBy": "اعتمد بواسطة {{approver}} بتاريخ {{date}}",
+    "rejectedByClient": "رفض العميل: {{reason}} — عدّل الكميات وأعد الإرسال.",
+    "status": {
+      "draft": "مسودة",
+      "submitted": "مُرسل للعميل",
+      "approved": "معتمد من العميل"
+    }
   }
 }

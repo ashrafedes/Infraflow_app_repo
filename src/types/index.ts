@@ -12,6 +12,7 @@ export type WarehouseType = 'main' | 'sub'
 
 export type WorkOrderStatus =
   | 'active' // legacy value, same as in_progress
+  | 'unassigned' // stored when not_started without a contract (غير معمد)
   | 'not_started' | 'in_progress' | 'completed' | 'pat' | 'handover' | 'under_billing' | 'billed'
   | 'on_hold' | 'cancelled'
 
@@ -174,6 +175,30 @@ export interface Contract {
   notes: string | null
   created_at: string
   contractor_name?: string
+}
+
+export type AsBuiltStatus = 'draft' | 'submitted' | 'approved'
+
+/** Per-WO As-Built record — one per work order; billed quantities need client approval. */
+export interface AsBuilt {
+  work_order_id: string
+  company_id: string
+  status: AsBuiltStatus
+  submitted_at: string | null
+  submitted_by: string | null
+  client_approver: string | null
+  client_approval_date: string | null
+  recorded_by: string | null
+  rejection_reason: string | null
+  created_at: string
+}
+
+export interface AsBuiltItem {
+  id: string
+  company_id: string
+  work_order_id: string
+  activity_id: string
+  qty: number
 }
 
 /** WO work item — references a project BOQ item (activity); priced via activities.unit_price. */
