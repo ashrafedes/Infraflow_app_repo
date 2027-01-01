@@ -403,6 +403,9 @@ $$;
 -- ----------------------------------------------------------------------------
 -- 2. Permit issue chain
 -- ----------------------------------------------------------------------------
+-- permits lacks the (company_id, id) unique the composite FK needs
+CREATE UNIQUE INDEX IF NOT EXISTS uq_permits_company_id ON permits(company_id, id);
+
 CREATE TABLE permit_issues (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     company_id    uuid NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
