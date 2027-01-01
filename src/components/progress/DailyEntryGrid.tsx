@@ -43,6 +43,7 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
 
   const [projectId, setProjectId] = useState('')
   const [linkCode, setLinkCode] = useState('')
+  const [linkContractorId, setLinkContractorId] = useState('') // contractor assigned to the WO on this link
   const [rows, setRows] = useState<Record<string, RowState>>({})
   const [overrunOk, setOverrunOk] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -88,7 +89,7 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
 
   // Load this link's entries when link changes
   useEffect(() => {
-    if (!projectId || !linkCode.trim()) { setLinkEntries([]); return }
+    if (!projectId || !linkCode.trim()) { setLinkEntries([]); setLinkContractorId(''); return }
     supabase
       .from('progress_entries')
       .select('activity_id, entry_date, qty_done, contractor_id')
@@ -96,6 +97,16 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
       .eq('link_code', linkCode.trim())
       .limit(5000)
       .then(({ data }) => setLinkEntries((data ?? []) as LinkEntry[]))
+    // The contractor the link's work order is assigned to = the row default
+    supabase
+      .from('work_orders')
+      .select('contractor_id')
+      .eq('project_id', projectId)
+      .eq('link_code', linkCode.trim())
+      .not('contractor_id', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .then(({ data }) => setLinkContractorId((data?.[0] as { contractor_id: string } | undefined)?.contractor_id ?? ''))
   }, [projectId, linkCode])
 
   const projectItems: ComboboxItem[] = useMemo(
@@ -130,7 +141,7 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
       .sort((a, b) => b.entry_date.localeCompare(a.entry_date))
     if (hits[0]?.contractor_id) return hits[0].contractor_id
     const anyHit = linkEntries.filter((e) => e.contractor_id).sort((a, b) => b.entry_date.localeCompare(a.entry_date))
-    return anyHit[0]?.contractor_id ?? ''
+    return anyHit[0]?.contractor_id ?? linkContractorId
   }
 
   const setQty = (activityId: string, qty: string) =>
