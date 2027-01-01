@@ -23,7 +23,7 @@ interface Row {
  * Draft → Submitted → Client Approved / rejected back to draft.
  * Quantities default from the site's recorded daily progress.
  */
-export function AsBuiltPanel({ workOrder, onChanged }: { workOrder: WorkOrder; onChanged: () => void }) {
+export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged: () => void }) {
   const { t, i18n } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canEdit = EDIT_ROLES.includes(profile?.role ?? '')
@@ -46,9 +46,11 @@ export function AsBuiltPanel({ workOrder, onChanged }: { workOrder: WorkOrder; o
       supabase.from('as_builts').select('*').eq('work_order_id', workOrder.id).maybeSingle(),
       supabase.from('as_built_items').select('*').eq('work_order_id', workOrder.id),
       supabase.from('activities').select('*').eq('project_id', workOrder.project_id).order('sequence').limit(500),
-      workOrder.link_code
-        ? supabase.from('progress_entries').select('activity_id, qty_done').eq('project_id', workOrder.project_id).eq('link_code', workOrder.link_code).limit(5000)
-        : Promise.resolve({ data: [] as { activity_id: string; qty_done: number }[] }),
+      supabase.from('progress_entries').select('activity_id, qty_done').eq('project_id', workOrder.project_id)
+        .or(workOrder.link_code
+          ? `work_order_id.eq.${workOrder.id},link_code.eq.${workOrder.link_code}`
+          : `work_order_id.eq.${workOrder.id}`)
+        .limit(5000),
     ])
     const woItems = await supabase.from('work_order_items').select('*').eq('work_order_id', workOrder.id).limit(500)
     const actById = new Map(((acts.data ?? []) as Activity[]).map((a) => [a.id, a]))
@@ -76,7 +78,7 @@ export function AsBuiltPanel({ workOrder, onChanged }: { workOrder: WorkOrder; o
     setLoading(false)
   }
 
-  useEffect(() => { if (visible) fetchAll() }, [workOrder.id, workOrder.status])
+  useEffect(() => { if (visible) fetchAll() }, [workOrder.id, workOrder.status, refresh])
 
   const total = useMemo(() => rows.reduce((s, r) => s + r.asBuiltQty * Number(r.activity.unit_price ?? 0), 0), [rows])
   const itemName = (a: Activity) => (i18n.language === 'ar' ? a.name_ar || a.name_en : a.name_en || a.name_ar)

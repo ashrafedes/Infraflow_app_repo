@@ -131,6 +131,7 @@
     "selectContext": "Select a project and link first.",
     "nothingToSave": "Enter at least one quantity to save.",
     "saved": "{{count}} progress entries saved",
-    "overrunConfirm": "{{count}} row(s) exceed the remaining target by more than 20% — I confirm the overrun"
+    "overrunConfirm": "{{count}} row(s) exceed the remaining target by more than 20% — I confirm the overrun",
+    "notAssignedYet": "This link's work order is not assigned yet — progress cannot be recorded"
   }
 }

@@ -1,4 +1,3 @@
-import { formatNumber } from '@/lib/utils'
 import type { Contract, ContractStatus } from '@/types'
 
 export const contractStatusColors: Record<ContractStatus, string> = {
@@ -8,7 +7,8 @@ export const contractStatusColors: Record<ContractStatus, string> = {
   terminated: 'badge-red',
 }
 
-export function paymentLabel(c: Pick<Contract, 'payment_model' | 'percentage'>, t: (key: string) => string): string {
-  const label = t(`contracts:models.${c.payment_model}`)
-  return c.payment_model === 'percentage' ? `${label} ${formatNumber(Number(c.percentage))}%` : label
+export function paymentLabel(c: Pick<Contract, 'payment_model'>, t: (key: string) => string): string {
+  // The percentage VALUE is per-PO (work_orders.po_percentage) — the contract
+  // only carries the model, so no % is shown here.
+  return t(`contracts:models.${c.payment_model}`)
 }

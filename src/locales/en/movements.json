@@ -147,5 +147,17 @@
     "newMaterial": "New Material",
     "scanWithCamera": "Scan barcode with camera",
     "unitCost": "Unit Cost"
+  },
+  "stock": {
+    "title": "Stock Balances",
+    "subtitle": "Current balance per warehouse and material from movements",
+    "allWarehouses": "All warehouses",
+    "searchMaterial": "Search material...",
+    "warehouse": "Warehouse",
+    "materialCode": "Code",
+    "material": "Material",
+    "balance": "Balance",
+    "totalAll": "All warehouses",
+    "empty": "No balances yet"
   }
 }

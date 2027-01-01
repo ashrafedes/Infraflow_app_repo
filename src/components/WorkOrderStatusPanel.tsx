@@ -79,6 +79,16 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, assigned,
   const needReason = (to: WorkOrderStatus) => { setError(null); setReason(''); setPending(to) }
   const canStop = !stopped && index < WO_STAGES.indexOf('under_billing')
 
+  // Stage events recorded by the DB (issue / assignment) as machine reasons
+  const renderReason = (r: string) => {
+    if (r === 'issued_by_design') return t('workOrders:lifecycle.issuedByDesign')
+    if (r.startsWith('assigned_to::')) {
+      const [, contractor, contract] = r.split('::')
+      return t('workOrders:lifecycle.assignedTo', { contractor, contract })
+    }
+    return r
+  }
+
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -129,7 +139,7 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, assigned,
                 {h.from_status && <span className="font-medium">{label(h.from_status)} <ArrowRight className="inline h-3 w-3 rtl:rotate-180" /> </span>}
                 <span className="font-medium">{label(h.to_status)}</span>
                 <span className="text-gray-500"> · {(h.changed_by && names[h.changed_by]) ?? '—'} · {formatDateTime(h.changed_at)}</span>
-                {h.reason && <p className="text-gray-600">{h.reason}</p>}
+                {h.reason && <p className="text-gray-600">{renderReason(h.reason)}</p>}
               </li>
             ))}
           </ul>

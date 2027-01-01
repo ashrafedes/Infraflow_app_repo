@@ -44,6 +44,7 @@ function buildCompanyNav(permitsBadge: number, draftsBadge: number): NavGroup[] 
       items: [
         { to: '/daily-progress', labelKey: 'layout:nav.dailyProgress', icon: CalendarCheck },
         { to: '/movements', labelKey: 'layout:nav.movements', icon: ArrowLeftRight },
+        { to: '/stock', labelKey: 'layout:nav.stock', icon: Package },
         { to: '/work-orders', labelKey: 'layout:nav.workOrders', icon: ClipboardList },
         { to: '/drafts', labelKey: 'layout:nav.aiDrafts', icon: Inbox, badgeCount: draftsBadge },
       ],

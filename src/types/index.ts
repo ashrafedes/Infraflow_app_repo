@@ -150,6 +150,8 @@ export interface WorkOrder {
   contract_id: string | null
   assignment_number: string | null
   assigned_at: string | null
+  assigned_by: string | null
+  po_percentage: number | null
   // Joined fields
   project_name?: string
   project_code?: string

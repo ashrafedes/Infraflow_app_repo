@@ -270,10 +270,13 @@ export function ProjectDetailPage() {
       renderCell: ({ row }) => {
         const p = row._isNew ? undefined : progressMap.get(row.id)
         if (!p) return <span>—</span>
-        const over = p.progress_pct > 100
+        // Fall back to the WO BOQ quantity when the project target is unset
+        const effTarget = Number(p.target_qty) > 0 ? Number(p.target_qty) : (woQtyByActivity.get(p.activity_id) ?? 0)
+        const pct = effTarget > 0 ? (Number(p.done_qty) / effTarget) * 100 : p.progress_pct
+        const over = pct > 100
         return (
           <span className={cn(over && 'text-amber-600 font-medium')}>
-            {Math.min(p.progress_pct, 100).toFixed(0)}%{over && ` (+${(p.progress_pct - 100).toFixed(0)}%)`}
+            {Math.min(pct, 100).toFixed(0)}%{over && ` (+${(pct - 100).toFixed(0)}%)`}
           </span>
         )
       },
@@ -291,7 +294,7 @@ export function ProjectDetailPage() {
         </button>
       ),
     },
-  ], [t, progressMap, isAdmin])
+  ], [t, progressMap, woQtyByActivity, isAdmin])
 
   const milestoneColumns: readonly Column<MilestoneRow>[] = useMemo(() => [
     { key: 'name', name: t('common:labels.name'), width: 220, editable: () => isAdmin, renderEditCell: textCellEditor<MilestoneRow>(), cellClass: 'font-medium' },

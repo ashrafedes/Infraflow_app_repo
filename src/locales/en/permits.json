@@ -59,6 +59,7 @@
       "extension": "Extension",
       "completion": "Work Completion Certificate",
       "clearance": "Site Clearance Certificate"
-    }
+    },
+    "saveFailed": "Could not save the issue — please try again"
   }
 }

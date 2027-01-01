@@ -9,13 +9,19 @@ import { paymentLabel } from '@/lib/contracts'
 import { formatDate } from '@/lib/utils'
 import type { Contract, WorkOrder } from '@/types'
 
-/** Assigns a WO to a contractor under a specific contract (خطاب التعميد). */
-export function AssignmentPanel({ workOrder, onAssigned }: { workOrder: WorkOrder; onAssigned: () => void }) {
-  const { t } = useTranslation(['contracts', 'common'])
+/**
+ * The distinct "Assign Contractor" stage: Design issues the WO without a
+ * contractor; this action attaches contractor + contract, generates the
+ * PO / Assignment Letter and records the stage in the status history.
+ * For percentage-model contracts the percentage is entered HERE per PO.
+ */
+export function AssignmentPanel({ workOrder, refresh, onAssigned }: { workOrder: WorkOrder; refresh?: number; onAssigned: () => void }) {
+  const { t } = useTranslation(['contracts', 'workOrders', 'common'])
   const { profile } = useAuth()
-  const isAdmin = profile?.role === 'company_admin'
+  const canAssign = profile?.role === 'company_admin' || profile?.role === 'project_manager'
   const [contracts, setContracts] = useState<Contract[]>([])
   const [contractId, setContractId] = useState(workOrder.contract_id ?? '')
+  const [poPct, setPoPct] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -25,22 +31,28 @@ export function AssignmentPanel({ workOrder, onAssigned }: { workOrder: WorkOrde
       if (err) setError(err.message)
       setContracts((data ?? []).map((c) => ({ ...c, contractor_name: c.contractors?.name })) as Contract[])
     })
-  }, [])
+  }, [refresh])
 
   const current = contracts.find((c) => c.id === workOrder.contract_id)
+  const chosen = contracts.find((c) => c.id === contractId)
+  const needsPct = chosen?.payment_model === 'percentage'
 
   const assign = async () => {
-    const contract = contracts.find((c) => c.id === contractId)
-    if (!contract) return
+    if (!chosen) return
+    const pct = Number(poPct)
+    if (needsPct && (!poPct || !Number.isFinite(pct) || pct <= 0 || pct > 100)) {
+      setError(t('contracts:assignment.pctRequired'))
+      return
+    }
     setBusy(true); setError(null)
-    const { error: err } = await supabase.from('work_orders').update({
-      contractor_id: contract.contractor_id,
-      contract_id: contract.id,
-      assignment_number: workOrder.assignment_number ?? `PO-${workOrder.work_order_number}`,
-      assigned_at: new Date().toISOString(),
-    }).eq('id', workOrder.id)
+    const { error: err } = await supabase.rpc('assign_work_order', {
+      p_work_order_id: workOrder.id,
+      p_contract_id: chosen.id,
+      p_po_percentage: needsPct ? pct : null,
+    })
     setBusy(false)
     if (err) { setError(err.message); return }
+    setPoPct('')
     onAssigned()
   }
 
@@ -53,12 +65,18 @@ export function AssignmentPanel({ workOrder, onAssigned }: { workOrder: WorkOrde
         )}
       </div>
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
-      <p className="text-sm text-gray-600">
-        {current
-          ? `${workOrder.assignment_number} · ${current.contractor_name} · ${current.contract_number} · ${paymentLabel(current, t)} · ${formatDate(workOrder.assigned_at)}`
-          : workOrder.contract_id ? workOrder.assignment_number : t('contracts:assignment.none')}
-      </p>
-      {isAdmin && (
+
+      {workOrder.contract_id ? (
+        <p className="text-sm text-gray-600">
+          {current
+            ? `${workOrder.assignment_number} · ${current.contractor_name} · ${current.contract_number} · ${paymentLabel(current, t)}${current.payment_model === 'percentage' && workOrder.po_percentage != null ? ` ${workOrder.po_percentage}%` : ''} · ${formatDate(workOrder.assigned_at)}`
+            : workOrder.assignment_number}
+        </p>
+      ) : (
+        <p className="text-sm text-gray-600">{t('contracts:assignment.none')}</p>
+      )}
+
+      {canAssign && (
         <div className="mt-3 flex flex-wrap gap-2">
           <select value={contractId} onChange={(e) => setContractId(e.target.value)} className="input min-w-56 flex-1" aria-label={t('contracts:assignment.select')}>
             <option value="">{t('contracts:assignment.select')}</option>
@@ -66,6 +84,15 @@ export function AssignmentPanel({ workOrder, onAssigned }: { workOrder: WorkOrde
               <option key={c.id} value={c.id}>{c.contractor_name} — {c.contract_number} ({paymentLabel(c, t)})</option>
             ))}
           </select>
+          {needsPct && (
+            <input
+              type="number" min={0.01} max={100} step={0.01}
+              value={poPct} onChange={(e) => setPoPct(e.target.value)}
+              placeholder={t('contracts:assignment.poPctPlaceholder')}
+              className="input w-32"
+              aria-label={t('contracts:assignment.poPct')}
+            />
+          )}
           <button onClick={assign} disabled={busy || !contractId || contractId === workOrder.contract_id} className="btn btn-primary">{t('contracts:assignment.assign')}</button>
         </div>
       )}

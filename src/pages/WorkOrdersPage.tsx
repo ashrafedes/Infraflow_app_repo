@@ -18,7 +18,7 @@ import { PaymentsPanel } from '@/components/PaymentsPanel'
 import { WoPermitsSummary } from '@/components/WoPermitsSummary'
 import { woStage, woStatusColors } from '@/lib/workOrderStatus'
 import { cn, formatMoney } from '@/lib/utils'
-import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Contractor, Material } from '@/types'
+import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Material } from '@/types'
 
 interface WorkOrderRow extends WorkOrder {
   _dirty?: boolean
@@ -31,7 +31,6 @@ export function WorkOrdersPage() {
   const [valueByWo, setValueByWo] = useState<Map<string, number>>(new Map())
   const [projects, setProjects] = useState<Project[]>([])
   const [locations, setLocations] = useState<WorkLocation[]>([])
-  const [contractors, setContractors] = useState<Contractor[]>([])
   const [materials, setMaterials] = useState<Material[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -49,12 +48,14 @@ export function WorkOrdersPage() {
   const [createModalOpen, setCreateModalOpen] = useState(searchParams.get('create') === '1')
   const [createForm, setCreateForm] = useState({
     work_order_number: '', site_code: '', project_id: '', work_location_id: '',
-    supervisor: '', contractor_id: '', start_date: '', end_date: '',
+    supervisor: '', start_date: '', end_date: '',
     class: '', subclass: '', operation_number: '', link_code: '',
   })
 
-  const [addingContractor, setAddingContractor] = useState(false)
-  const [newContractorName, setNewContractorName] = useState('')
+  // Detail-panel tabs + the unassigned queue filter + refresh signal for sections
+  const [activeTab, setActiveTab] = useState<'overview' | 'items' | 'assignment' | 'materials' | 'docs'>('overview')
+  const [listMode, setListMode] = useState<'all' | 'unassigned'>('all')
+  const [refreshTick, setRefreshTick] = useState(0)
 
   const listRef = useRef<HTMLDivElement>(null)
 
@@ -65,11 +66,10 @@ export function WorkOrdersPage() {
   }, [])
 
   const fetchData = async () => {
-    const [wo, pr, wl, con, mat, sum] = await Promise.all([
+    const [wo, pr, wl, mat, sum] = await Promise.all([
       supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').order('work_order_number').limit(1000),
       supabase.from('projects').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('work_locations').select('*').eq('is_active', true).order('name').limit(500),
-      supabase.from('contractors').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('materials').select('*').eq('is_active', true).order('item_number').limit(1000),
       supabase.from('v_wo_material_summary').select('work_order_id, boq_quantity, consumed_quantity').limit(10000),
     ])
@@ -98,7 +98,6 @@ export function WorkOrdersPage() {
     setRows(flatRows)
     setProjects((pr.data ?? []) as Project[])
     setLocations((wl.data ?? []) as WorkLocation[])
-    setContractors((con.data ?? []) as Contractor[])
     setMaterials((mat.data ?? []) as unknown as Material[])
   }
 
@@ -217,7 +216,9 @@ export function WorkOrdersPage() {
       project_id: createForm.project_id,
       work_location_id: createForm.work_location_id,
       supervisor: createForm.supervisor.trim(),
-      contractor_id: createForm.contractor_id || null,
+      // A WO is issued by Design with NO contractor — assignment is a separate
+      // stage handled by assign_work_order() (Assignment panel).
+      contractor_id: null,
       status: 'not_started' as WorkOrderStatus,
       start_date: createForm.start_date || null,
       end_date: createForm.end_date || null,
@@ -229,7 +230,7 @@ export function WorkOrdersPage() {
     const { data, error: err } = await supabase.from('work_orders').insert(payload).select('*').single()
     if (err) { setError(err.message); return }
     setCreateModalOpen(false)
-    setCreateForm({ work_order_number: '', site_code: '', project_id: '', work_location_id: '', supervisor: '', contractor_id: '', start_date: '', end_date: '', class: '', subclass: '', operation_number: '', link_code: '' })
+    setCreateForm({ work_order_number: '', site_code: '', project_id: '', work_location_id: '', supervisor: '', start_date: '', end_date: '', class: '', subclass: '', operation_number: '', link_code: '' })
     fetchData()
     // Select the new WO
     if (data) setSelectedId((data as WorkOrder).id)
@@ -255,8 +256,17 @@ export function WorkOrdersPage() {
     onCancel: () => { if (isDirty) fetchData() },
   }, [isDirty, rows, saveHeader])
 
+  const refreshAll = useCallback(() => {
+    setRefreshTick((x) => x + 1)
+    fetchData()
+    fetchValues()
+  }, [fetchValues])
+
   const filteredRows = useMemo(() => {
     let result = rows
+    if (listMode === 'unassigned') {
+      result = result.filter((r) => woStage(r) === 'unassigned')
+    }
     if (projectFilter) {
       result = result.filter((r) => r.project_id === projectFilter)
     }
@@ -271,7 +281,17 @@ export function WorkOrdersPage() {
       )
     }
     return result
-  }, [rows, search, projectFilter])
+  }, [rows, search, projectFilter, listMode])
+
+  const unassignedCount = useMemo(() => rows.filter((r) => woStage(r) === 'unassigned').length, [rows])
+
+  const tabs = useMemo(() => ([
+    { id: 'overview', label: t('workOrders:tabs.overview') },
+    { id: 'items', label: t('workOrders:tabs.items') },
+    { id: 'assignment', label: t('workOrders:tabs.assignment') },
+    { id: 'materials', label: t('workOrders:tabs.materials') },
+    { id: 'docs', label: t('workOrders:tabs.docs') },
+  ] as const), [t])
 
   if (loading) return <LoadingSpinner />
 
@@ -308,6 +328,22 @@ export function WorkOrdersPage() {
               <option value="">{t('workOrders:allProjects')}</option>
               {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
+          </div>
+          {/* Assignment queue filter */}
+          <div className="mb-3 flex rounded-lg border border-gray-200 bg-gray-50 p-1 text-xs">
+            <button
+              onClick={() => setListMode('all')}
+              className={cn('flex-1 rounded-md px-2 py-1.5 font-medium transition-colors', listMode === 'all' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}
+            >
+              {t('workOrders:queue.all')}
+            </button>
+            <button
+              onClick={() => setListMode('unassigned')}
+              className={cn('flex-1 rounded-md px-2 py-1.5 font-medium transition-colors', listMode === 'unassigned' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700')}
+            >
+              {t('workOrders:queue.unassigned')}
+              {unassignedCount > 0 && <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-amber-700">{unassignedCount}</span>}
+            </button>
           </div>
           <div ref={listRef} className="card flex-1 overflow-y-auto p-0">
             {filteredRows.length === 0 ? (
@@ -472,57 +508,10 @@ export function WorkOrdersPage() {
                   </div>
                   <div>
                     <label className="label">{t('workOrders:detail.contractor')}</label>
-                    <select
-                      value={selectedWo.contractor_id ?? ''}
-                      onChange={(e) => {
-                        if (e.target.value === '__new__') {
-                          setAddingContractor(true)
-                        } else {
-                          handleHeaderFieldChange('contractor_id', e.target.value || null)
-                        }
-                      }}
-                      className="input"
-                    >
-                      <option value="">{t('workOrders:create.noContractor')}</option>
-                      {contractors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                      <option value="__new__">{t('workOrders:detail.addNewContractor')}</option>
-                    </select>
-                    {addingContractor && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={newContractorName}
-                          onChange={(e) => setNewContractorName(e.target.value)}
-                          placeholder={t('workOrders:detail.contractorNamePlaceholder')}
-                          className="input flex-1"
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const name = newContractorName.trim()
-                            if (!name) return
-                            const { data, error: err } = await supabase.from('contractors').insert({ name }).select().single()
-                            if (err) { setError(err.message); return }
-                            const newContractor = data as Contractor
-                            setContractors((prev) => [...prev, newContractor].sort((a, b) => a.name.localeCompare(b.name)))
-                            handleHeaderFieldChange('contractor_id', newContractor.id)
-                            setNewContractorName('')
-                            setAddingContractor(false)
-                          }}
-                          className="btn btn-primary btn-sm"
-                        >
-                          {t('common:buttons.add')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => { setAddingContractor(false); setNewContractorName('') }}
-                          className="btn btn-secondary btn-sm"
-                        >
-                          {t('common:buttons.cancel')}
-                        </button>
-                      </div>
-                    )}
+                    {/* Contractor is attached only through the Assign action (assignment tab) */}
+                    <div className="input bg-gray-50 text-gray-700">
+                      {selectedWo.contractor_name ?? t('workOrders:queue.notAssignedYet')}
+                    </div>
                   </div>
                   <div>
                     <label className="label">{t('workOrders:detail.startDate')}</label>
@@ -547,37 +536,64 @@ export function WorkOrdersPage() {
                 {isHeaderDirty && <div className="mt-3"><DirtyBadge dirty /></div>}
               </div>
 
-              <div className="card p-6">
-                <WorkOrderStatusPanel workOrderId={selectedWo.id} status={selectedWo.status} assigned={!!selectedWo.contract_id} onChanged={fetchData} />
+              {/* Tab bar */}
+              <div className="flex gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1">
+                {tabs.map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={cn(
+                      'flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors',
+                      activeTab === tab.id ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                    )}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
-              <div className="card p-6">
-                <WorkItemsPanel workOrderId={selectedWo.id} projectId={selectedWo.project_id} onChange={fetchValues} />
-              </div>
+              {activeTab === 'overview' && (
+                <div className="card p-6">
+                  <WorkOrderStatusPanel workOrderId={selectedWo.id} status={selectedWo.status} assigned={!!selectedWo.contract_id} onChanged={refreshAll} />
+                </div>
+              )}
 
-              <div className="card p-6"><AsBuiltPanel workOrder={selectedWo} onChanged={fetchData} /></div>
+              {activeTab === 'items' && (
+                <>
+                  <div className="card p-6">
+                    <WorkItemsPanel workOrderId={selectedWo.id} projectId={selectedWo.project_id} onChange={fetchValues} />
+                  </div>
+                  <div className="card p-6"><AsBuiltPanel workOrder={selectedWo} refresh={refreshTick} onChanged={refreshAll} /></div>
+                  <div className="card p-6"><BillingPanel workOrder={selectedWo} refresh={refreshTick} onChanged={refreshAll} /></div>
+                </>
+              )}
 
-              <div className="card p-6"><BillingPanel workOrder={selectedWo} onChanged={fetchData} /></div>
+              {activeTab === 'assignment' && (
+                <>
+                  <div className="card p-6"><AssignmentPanel workOrder={selectedWo} refresh={refreshTick} onAssigned={refreshAll} /></div>
+                  <div className="card p-6"><PaymentsPanel workOrder={selectedWo} refresh={refreshTick} onChanged={refreshAll} /></div>
+                </>
+              )}
 
-              <div className="card p-6"><AssignmentPanel workOrder={selectedWo} onAssigned={fetchData} /></div>
+              {activeTab === 'materials' && (
+                <>
+                  <div className="card p-6"><MaterialRequestsPanel workOrder={selectedWo} refresh={refreshTick} onChanged={refreshAll} /></div>
+                  <div className="card p-6">
+                    <BoqGrid
+                      workOrderId={selectedWo.id}
+                      materials={materials}
+                      onDirtyChange={setBoqDirty}
+                    />
+                  </div>
+                </>
+              )}
 
-              <div className="card p-6"><MaterialRequestsPanel workOrder={selectedWo} onChanged={fetchData} /></div>
-
-              <div className="card p-6"><PaymentsPanel workOrder={selectedWo} onChanged={fetchData} /></div>
-
-              <div className="card p-6"><WoPermitsSummary workOrderId={selectedWo.id} /></div>
-
-              {/* BOQ Grid */}
-              <div className="card p-6">
-                <BoqGrid
-                  workOrderId={selectedWo.id}
-                  materials={materials}
-                  onDirtyChange={setBoqDirty}
-                />
-              </div>
-
-              {/* Attachments */}
-              <AttachmentList entityType="work_order" entityId={selectedWo.id} />
+              {activeTab === 'docs' && (
+                <>
+                  <div className="card p-6"><WoPermitsSummary workOrderId={selectedWo.id} refresh={refreshTick} /></div>
+                  <AttachmentList entityType="work_order" entityId={selectedWo.id} />
+                </>
+              )}
             </div>
           ) : (
             <div className="card flex h-full items-center justify-center">
@@ -619,10 +635,7 @@ export function WorkOrdersPage() {
             </div>
             <div>
               <label className="label">{t('workOrders:detail.contractor')}</label>
-              <select value={createForm.contractor_id} onChange={(e) => setCreateForm({ ...createForm, contractor_id: e.target.value })} className="input">
-                <option value="">{t('workOrders:create.noContractor')}</option>
-                {contractors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <div className="input bg-gray-50 text-gray-500">{t('workOrders:create.assignedLater')}</div>
             </div>
             <div>
               <label className="label">{t('workOrders:detail.startDate')}</label>

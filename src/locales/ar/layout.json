@@ -23,7 +23,8 @@
     "adminConsole": "لوحة الإدارة",
     "more": "المزيد",
     "aiDrafts": "مسودات AI",
-    "contracts": "العقود"
+    "contracts": "العقود",
+    "stock": "أرصدة المخزون"
   },
   "user": {
     "superAdmin": "مدير النظام",

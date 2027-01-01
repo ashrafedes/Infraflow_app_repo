@@ -6,7 +6,7 @@ import { chainBadgeClass, permitChainStatus } from '@/lib/permitChain'
 import type { Permit, PermitIssue } from '@/types'
 
 /** The WO's permits: count + derived state of each (its issue chain wins). */
-export function WoPermitsSummary({ workOrderId }: { workOrderId: string }) {
+export function WoPermitsSummary({ workOrderId, refresh }: { workOrderId: string; refresh?: number }) {
   const { t } = useTranslation(['workOrders', 'permits'])
   const [permits, setPermits] = useState<Permit[]>([])
   const [issuesByPermit, setIssuesByPermit] = useState<Map<string, PermitIssue[]>>(new Map())
@@ -26,7 +26,7 @@ export function WoPermitsSummary({ workOrderId }: { workOrderId: string }) {
     setIssuesByPermit(m)
   }, [workOrderId])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, refresh])
 
   if (permits.length === 0) return null
 

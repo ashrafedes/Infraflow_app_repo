@@ -23,6 +23,7 @@ import { ContractorStatementPage } from '@/pages/ContractorStatementPage'
 import { ContractsPage } from '@/pages/ContractsPage'
 import { ContractDetailPage } from '@/pages/ContractDetailPage'
 import { MovementsPage } from '@/pages/MovementsPage'
+import { StockPage } from '@/pages/StockPage'
 import { NewMovementPage } from '@/pages/NewMovementPage'
 import { MovementDetailPage } from '@/pages/MovementDetailPage'
 import { DraftsInboxPage } from '@/pages/DraftsInboxPage'
@@ -99,6 +100,7 @@ function ProtectedRoutes() {
           <Route path="/contracts" element={<ContractsPage />} />
           <Route path="/contracts/:id" element={<ContractDetailPage />} />
           <Route path="/movements" element={<MovementsPage />} />
+          <Route path="/stock" element={<StockPage />} />
           <Route path="/movements/new" element={<NewMovementPage />} />
           <Route path="/movements/:id" element={<MovementDetailPage />} />
           <Route path="/drafts" element={<DraftsInboxPage />} />

@@ -54,6 +54,9 @@
     "body": "You are hereby assigned to carry out the works listed below, under the terms of the contract referenced above.",
     "rate": "Rate",
     "total": "Total",
-    "missingPrices": "Some items have no price in this contract. Complete the contract price list before sending the letter."
+    "missingPrices": "Some items have no price in this contract. Complete the contract price list before sending the letter.",
+    "poPct": "PO percentage %",
+    "poPctPlaceholder": "Pct %",
+    "pctRequired": "Enter this PO's percentage (0-100)"
   }
 }

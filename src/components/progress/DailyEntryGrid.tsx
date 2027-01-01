@@ -44,6 +44,8 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
   const [projectId, setProjectId] = useState('')
   const [linkCode, setLinkCode] = useState('')
   const [linkContractorId, setLinkContractorId] = useState('') // contractor assigned to the WO on this link
+  const [linkWoId, setLinkWoId] = useState('')                // the link's work order (if any)
+  const [linkUnassigned, setLinkUnassigned] = useState(false) // link's WO exists but has no contract yet
   const [rows, setRows] = useState<Record<string, RowState>>({})
   const [overrunOk, setOverrunOk] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -89,7 +91,7 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
 
   // Load this link's entries when link changes
   useEffect(() => {
-    if (!projectId || !linkCode.trim()) { setLinkEntries([]); setLinkContractorId(''); return }
+    if (!projectId || !linkCode.trim()) { setLinkEntries([]); setLinkContractorId(''); setLinkWoId(''); setLinkUnassigned(false); return }
     supabase
       .from('progress_entries')
       .select('activity_id, entry_date, qty_done, contractor_id')
@@ -97,16 +99,21 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
       .eq('link_code', linkCode.trim())
       .limit(5000)
       .then(({ data }) => setLinkEntries((data ?? []) as LinkEntry[]))
-    // The contractor the link's work order is assigned to = the row default
+    // The contractor the link's work order is assigned to = the row default.
+    // A link whose work order exists but is not assigned yet blocks entry.
     supabase
       .from('work_orders')
-      .select('contractor_id')
+      .select('id, contractor_id, contract_id')
       .eq('project_id', projectId)
       .eq('link_code', linkCode.trim())
-      .not('contractor_id', 'is', null)
       .order('created_at', { ascending: false })
-      .limit(1)
-      .then(({ data }) => setLinkContractorId((data?.[0] as { contractor_id: string } | undefined)?.contractor_id ?? ''))
+      .limit(5)
+      .then(({ data }) => {
+        const wos = (data ?? []) as { id: string; contractor_id: string | null; contract_id: string | null }[]
+        setLinkUnassigned(wos.length > 0 && wos.every((w) => !w.contract_id))
+        setLinkContractorId(wos.find((w) => w.contractor_id)?.contractor_id ?? '')
+        setLinkWoId(wos.length === 1 ? wos[0].id : '')
+      })
   }, [projectId, linkCode])
 
   const projectItems: ComboboxItem[] = useMemo(
@@ -180,6 +187,7 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
   const saveAll = async () => {
     setError(null)
     if (!loaded) { setError(t('progress:grid.selectContext')); return }
+    if (linkUnassigned) { setError(t('progress:grid.notAssignedYet')); return }
     if (enteredCount === 0) { setError(t('progress:grid.nothingToSave')); return }
     if (overrunActivities.length > 0 && !overrunOk) { setError(t('progress:daily.overrunNeedsConfirm')); return }
 
@@ -191,6 +199,7 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
         project_id: projectId,
         activity_id: a.id,
         link_code: linkCode.trim(),
+        work_order_id: linkWoId || null,
         qty_done: Number(rows[a.id].qty),
         contractor_id: rows[a.id].contractor_id || null,
       }))
@@ -283,6 +292,9 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
 
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
       {success && <div className="mb-3"><Alert type="success" message={success} /></div>}
+      {linkUnassigned && (
+        <div className="mb-3"><Alert type="error" message={t('progress:grid.notAssignedYet')} /></div>
+      )}
 
       {!loaded ? (
         <p className="py-6 text-center text-sm text-gray-400">{t('progress:grid.hint')}</p>

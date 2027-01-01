@@ -147,5 +147,17 @@
     "newMaterial": "مادة جديدة",
     "scanWithCamera": "مسح باركود بالكاميرا",
     "unitCost": "تكلفة الوحدة"
+  },
+  "stock": {
+    "title": "أرصدة المخزون",
+    "subtitle": "الرصيد الحالي لكل مخزن ومادة من الحركات",
+    "allWarehouses": "كل المخازن",
+    "searchMaterial": "بحث عن مادة...",
+    "warehouse": "المخزن",
+    "materialCode": "كود المادة",
+    "material": "المادة",
+    "balance": "الرصيد",
+    "totalAll": "إجمالي المخازن",
+    "empty": "لا أرصدة بعد"
   }
 }

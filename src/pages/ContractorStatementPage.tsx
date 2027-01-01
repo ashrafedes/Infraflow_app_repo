@@ -10,6 +10,7 @@ import type { Contract, WorkOrder } from '@/types'
 interface StatementRow {
   wo: WorkOrder
   contractNumber: string | null
+  poPercentage: number | null
   payable: number | null
   paid: number
   remaining: number | null
@@ -90,13 +91,14 @@ export function ContractorStatementPage() {
         let payable: number | null = null
         if (c?.payment_model === 'percentage') {
           const bill = invByWo.get(wo.id)
-          payable = bill !== undefined ? (bill * Number(c.percentage ?? 0)) / 100 : null
+          payable = bill !== undefined && wo.po_percentage != null ? (bill * Number(wo.po_percentage)) / 100 : null
         } else if (c && items.length > 0) {
           const rates = ratesByContract.get(c.id) ?? new Map()
           payable = items.reduce((s, i) => s + Number(i.qty) * (rates.get(i.activity_id) ?? 0), 0)
         }
         const paid = paidByWo.get(wo.id) ?? 0
-        return { wo, contractNumber: c?.contract_number ?? null, payable, paid, remaining: payable === null ? null : payable - paid }
+        const poPercentage = c?.payment_model === 'percentage' ? wo.po_percentage : null
+        return { wo, contractNumber: c?.contract_number ?? null, poPercentage, payable, paid, remaining: payable === null ? null : payable - paid }
       })
 
       setData({
@@ -134,6 +136,7 @@ export function ContractorStatementPage() {
             <th>{t('workOrders:detail.woNumber')}</th>
             <th>{t('workOrders:payments.poNumber')}</th>
             <th>{t('contracts:fields.number', { defaultValue: 'Contract' })}</th>
+            <th className="!text-end">{t('workOrders:payments.poPct')}</th>
             <th className="!text-end">{t('workOrders:payments.payable')}</th>
             <th className="!text-end">{t('workOrders:payments.paid')}</th>
             <th className="!text-end">{t('workOrders:payments.remaining')}</th>
@@ -145,13 +148,14 @@ export function ContractorStatementPage() {
               <td className="font-medium">{r.wo.work_order_number}</td>
               <td>{r.wo.assignment_number ?? '—'}</td>
               <td>{r.contractNumber ?? '—'}</td>
+              <td className="text-end">{r.poPercentage === null ? '—' : `${r.poPercentage}%`}</td>
               <td className="text-end">{r.payable === null ? '—' : formatMoney(r.payable)}</td>
               <td className="text-end">{formatMoney(r.paid)}</td>
               <td className="text-end font-medium">{r.remaining === null ? '—' : formatMoney(r.remaining)}</td>
             </tr>
           ))}
           <tr className="font-semibold">
-            <td colSpan={3}>{t('workOrders:billing.total')}</td>
+            <td colSpan={4}>{t('workOrders:billing.total')}</td>
             <td className="text-end">{formatMoney(totalPayable)}</td>
             <td className="text-end">{formatMoney(totalPaid)}</td>
             <td className="text-end" data-testid="statement-balance">{formatMoney(totalPayable - totalPaid)}</td>

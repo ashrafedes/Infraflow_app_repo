@@ -23,7 +23,8 @@
     "adminConsole": "Admin Console",
     "more": "More",
     "aiDrafts": "AI Drafts",
-    "contracts": "Contracts"
+    "contracts": "Contracts",
+    "stock": "Stock"
   },
   "user": {
     "superAdmin": "Super Admin",

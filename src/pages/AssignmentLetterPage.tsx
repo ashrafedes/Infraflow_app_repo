@@ -41,7 +41,7 @@ export function AssignmentLetterPage() {
       const c = contract.data as Contract | null
       const rates = new Map(prices.data!.map((p) => [p.activity_id as string, Number(p.unit_price)]))
       const priceOf = (a: Activity) =>
-        c?.payment_model === 'percentage' ? Number(a.unit_price) * Number(c.percentage) / 100 : rates.get(a.id) ?? null
+        c?.payment_model === 'percentage' ? Number(a.unit_price) * Number(row.po_percentage ?? 0) / 100 : rates.get(a.id) ?? null
       const byId = new Map((acts.data as Activity[]).map((a) => [a.id, a]))
       setData({
         wo: {
@@ -78,6 +78,7 @@ export function AssignmentLetterPage() {
           [t('common:labels.date'), formatDate(wo.assigned_at)],
           [t('common:labels.contractor'), wo.contractor_name ?? '—'],
           [t('contracts:fields.number'), contract ? `${contract.contract_number} — ${contract.name}` : '—'],
+          ...(contract?.payment_model === 'percentage' ? [[t('contracts:assignment.poPct'), wo.po_percentage != null ? `${wo.po_percentage}%` : '—'] as [string, string]] : []),
           [t('workOrders:detail.woNumber'), wo.work_order_number],
           [t('workOrders:detail.operationNumber'), wo.operation_number ?? '—'],
           [t('common:labels.project'), `${wo.project_code} — ${wo.project_name}`],

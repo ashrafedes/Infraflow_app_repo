@@ -95,7 +95,8 @@
       "supervisorRequired": "Supervisor is required",
       "woNumberRequired": "WO Number is required",
       "workLocationRequired": "Work Location is required"
-    }
+    },
+    "assignedLater": "Assigned later in the assignment stage"
   },
   "delete": {
     "title": "Delete Work Order",
@@ -133,7 +134,9 @@
     "cancel": "Cancel work",
     "reason": "Reason",
     "history": "Status history",
-    "assignFirst": "Assign this work order to a contractor under a contract before starting it."
+    "assignFirst": "Assign this work order to a contractor under a contract before starting it.",
+    "issuedByDesign": "Issued by Design",
+    "assignedTo": "Assigned to {{contractor}} under {{contract}}"
   },
   "asBuilt": {
     "title": "As-Built",
@@ -214,10 +217,23 @@
     "statementTitle": "Contractor Statement",
     "poNumber": "PO No.",
     "modelUnit": "Unit prices",
-    "modelPercent": "{{pct}}% of bill"
+    "modelPercent": "{{pct}}% of bill",
+    "poPct": "PO %"
   },
   "permitsSummary": {
     "title": "Permits ({{count}})",
     "viewAll": "View all"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "items": "Items & As-Built",
+    "assignment": "Assignment & Payments",
+    "materials": "Materials",
+    "docs": "Permits & Attachments"
+  },
+  "queue": {
+    "all": "All",
+    "unassigned": "Pending assignment",
+    "notAssignedYet": "Not assigned yet"
   }
 }

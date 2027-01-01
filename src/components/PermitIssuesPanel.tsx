@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
@@ -27,6 +27,10 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // Keep the callback in a ref so a changing parent identity doesn't reload-loop
+  const onChangedRef = useRef(onChanged)
+  useEffect(() => { onChangedRef.current = onChanged })
+
   const load = useCallback(async () => {
     const { data, error: err } = await supabase
       .from('permit_issues').select('*').eq('permit_id', permitId).order('created_at').limit(200)
@@ -34,28 +38,36 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
     else {
       const list = (data ?? []) as PermitIssue[]
       setIssues(list)
-      onChanged?.(list)
+      onChangedRef.current?.(list)
     }
-  }, [permitId, onChanged])
+  }, [permitId])
 
   useEffect(() => { setIssues([]); setError(null); load() }, [load])
 
   const addIssue = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true); setError(null)
-    const { error: err } = await supabase.from('permit_issues').insert({
-      permit_id: permitId,
-      issue_type: form.issue_type,
-      issue_number: form.issue_number.trim() || null,
-      issue_date: form.issue_date || null,
-      expiry_date: form.expiry_date || null,
-      authority: form.authority.trim() || null,
-      notes: form.notes.trim() || null,
-    })
-    setBusy(false)
-    if (err) { setError(err.message); return }
-    setForm(emptyForm)
-    load()
+    try {
+      const { data, error: err } = await supabase.from('permit_issues').insert({
+        permit_id: permitId,
+        issue_type: form.issue_type,
+        issue_number: form.issue_number.trim() || null,
+        issue_date: form.issue_date || null,
+        expiry_date: form.expiry_date || null,
+        authority: form.authority.trim() || null,
+        notes: form.notes.trim() || null,
+      }).select().single()
+      if (err || !data) {
+        setError(err?.message ?? t('permits:issues.saveFailed'))
+        return
+      }
+      setForm(emptyForm)
+      await load()
+    } catch (ex) {
+      setError(ex instanceof Error ? ex.message : t('permits:issues.saveFailed'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const removeIssue = async (id: string) => {

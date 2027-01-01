@@ -81,7 +81,7 @@ export function PermitsPage() {
         .order('expiry_date', { ascending: true, nullsFirst: false })
         .limit(1000),
       supabase.from('projects').select('*').eq('is_active', true).order('name').limit(500),
-      supabase.from('work_orders').select('id, project_id, work_order_number').order('work_order_number').limit(1000),
+      supabase.from('work_orders').select('id, project_id, work_order_number, contract_id').order('work_order_number').limit(1000),
       supabase.from('permit_issues').select('*').order('created_at').limit(5000),
     ])
 
@@ -138,11 +138,12 @@ export function PermitsPage() {
 
   // Work orders for the create form, scoped to the chosen project when set
   const createFormWos = useMemo(
-    () => workOrders.filter((w) => !createForm.project_id || w.project_id === createForm.project_id),
-    [workOrders, createForm.project_id]
+    // Unassigned WOs cannot receive permits — only assigned ones are selectable
+    () => workOrders.filter((w) => (!createForm.project_id || w.project_id === createForm.project_id) && (w.contract_id || w.id === createForm.work_order_id)),
+    [workOrders, createForm.project_id, createForm.work_order_id]
   )
   const detailWos = useMemo(
-    () => workOrders.filter((w) => !selectedPermit || w.project_id === selectedPermit.project_id),
+    () => workOrders.filter((w) => (!selectedPermit || w.project_id === selectedPermit.project_id) && (w.contract_id || w.id === selectedPermit?.work_order_id)),
     [workOrders, selectedPermit]
   )
 

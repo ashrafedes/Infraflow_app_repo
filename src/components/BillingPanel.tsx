@@ -15,7 +15,7 @@ const CAN_BILL = new Set(['company_admin', 'project_manager', 'project_control']
  * the project's unified client prices. Issuing moves the WO to under_billing;
  * Mark Billed moves it to billed.
  */
-export function BillingPanel({ workOrder, onChanged }: { workOrder: WorkOrder; onChanged?: () => void }) {
+export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void }) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canBill = CAN_BILL.has(profile?.role ?? '')
@@ -35,7 +35,7 @@ export function BillingPanel({ workOrder, onChanged }: { workOrder: WorkOrder; o
     setAsBuilt(ab.data as AsBuilt | null)
   }, [workOrder.id])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, refresh])
 
   const issueBill = async () => {
     setBusy(true); setError(null)

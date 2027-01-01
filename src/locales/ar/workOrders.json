@@ -94,7 +94,8 @@
       "supervisorRequired": "المشرف مطلوب",
       "woNumberRequired": "رقم أمر العمل مطلوب",
       "workLocationRequired": "موقع العمل مطلوب"
-    }
+    },
+    "assignedLater": "يُعيَّن لاحقاً في مرحلة التعميد"
   },
   "delete": {
     "title": "حذف أمر العمل",
@@ -133,7 +134,9 @@
     "cancel": "إلغاء العمل",
     "reason": "السبب",
     "history": "سجل الحالات",
-    "assignFirst": "يجب تعميد أمر العمل على مقاول بموجب عقد قبل بدء التنفيذ."
+    "assignFirst": "يجب تعميد أمر العمل على مقاول بموجب عقد قبل بدء التنفيذ.",
+    "issuedByDesign": "أُصدر من التصميم",
+    "assignedTo": "عُمِّد على {{contractor}} بموجب العقد {{contract}}"
   },
   "asBuilt": {
     "title": "الأز بلت (As-Built)",
@@ -214,10 +217,23 @@
     "statementTitle": "كشف حساب مقاول",
     "poNumber": "رقم التعميد",
     "modelUnit": "أسعار وحدات",
-    "modelPercent": "‏{{pct}}% من الفاتورة"
+    "modelPercent": "‏{{pct}}% من الفاتورة",
+    "poPct": "نسبة الـ PO %"
   },
   "permitsSummary": {
     "title": "التصاريح ({{count}})",
     "viewAll": "عرض الكل"
+  },
+  "tabs": {
+    "overview": "نظرة عامة",
+    "items": "البنود والأز بلت",
+    "assignment": "التعميد والدفعات",
+    "materials": "المواد",
+    "docs": "التصاريح والمرفقات"
+  },
+  "queue": {
+    "all": "الكل",
+    "unassigned": "بانتظار التعميد",
+    "notAssignedYet": "لم يُعمَّد بعد"
   }
 }

@@ -26,7 +26,7 @@ const statusBadge: Record<string, string> = {
  * (capped at the remaining quantity), print the warehouse letter, and
  * confirm collection — which records the ISSUE movement.
  */
-export function MaterialRequestsPanel({ workOrder, onChanged }: { workOrder: WorkOrder; onChanged?: () => void }) {
+export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void }) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canManage = CAN_MANAGE.has(profile?.role ?? '')
@@ -82,7 +82,7 @@ export function MaterialRequestsPanel({ workOrder, onChanged }: { workOrder: Wor
     setSuppliers((sup.data ?? []) as Supplier[])
   }, [workOrder.id])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, refresh])
 
   // Quantity already committed on non-cancelled requests, per material
   const requestedByMaterial = useMemo(() => {

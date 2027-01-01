@@ -19,9 +19,10 @@ export interface PayableInfo {
 /**
  * Subcontractor payments (الدفعات) on the WO's assignment/PO.
  * Payable derives from the contract model over the approved As-Built
- * quantities: unit_price → Σ qty x contractor rate; percentage → % x bill.
+ * quantities: unit_price → Σ qty x contractor rate; percentage → the PO's own
+ * percentage (work_orders.po_percentage) x billed client value.
  */
-export function PaymentsPanel({ workOrder, onChanged }: { workOrder: WorkOrder; onChanged?: () => void }) {
+export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void }) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canPay = CAN_PAY.has(profile?.role ?? '')
@@ -52,15 +53,15 @@ export function PaymentsPanel({ workOrder, onChanged }: { workOrder: WorkOrder; 
     const c = con.data as Contract | null
     setContract(c)
     if (c?.payment_model === 'percentage') {
-      setPayable(inv.data ? (Number(inv.data.total) * Number(c.percentage ?? 0)) / 100 : null)
+      setPayable(inv.data && workOrder.po_percentage != null ? (Number(inv.data.total) * Number(workOrder.po_percentage)) / 100 : null)
     } else {
       const rates = new Map(((prices.data ?? []) as { activity_id: string; unit_price: number }[]).map((p) => [p.activity_id, Number(p.unit_price)]))
       const items = (abItems.data ?? []) as { activity_id: string; qty: number }[]
       setPayable(items.length > 0 ? items.reduce((s, i) => s + Number(i.qty) * (rates.get(i.activity_id) ?? 0), 0) : null)
     }
-  }, [workOrder.id, workOrder.contractor_id, workOrder.contract_id])
+  }, [workOrder.id, workOrder.contractor_id, workOrder.contract_id, workOrder.po_percentage])
 
-  useEffect(() => { load() }, [load])
+  useEffect(() => { load() }, [load, refresh])
 
   const paid = payments.reduce((s, p) => s + Number(p.amount), 0)
   const remaining = payable === null ? null : payable - paid
@@ -121,7 +122,7 @@ export function PaymentsPanel({ workOrder, onChanged }: { workOrder: WorkOrder; 
           {contract && (
             <p className="mt-0.5 text-xs text-gray-400">
               {contract.payment_model === 'percentage'
-                ? t('workOrders:payments.modelPercent', { pct: contract.percentage })
+                ? t('workOrders:payments.modelPercent', { pct: workOrder.po_percentage })
                 : t('workOrders:payments.modelUnit')}
             </p>
           )}

@@ -26,7 +26,6 @@ export function ContractForm({ contract, onSaved, onCancel }: ContractFormProps)
     end_date: contract?.end_date ?? '',
     status: contract?.status ?? 'active',
     payment_model: contract?.payment_model ?? 'unit_price',
-    percentage: contract?.percentage?.toString() ?? '',
     notes: contract?.notes ?? '',
   })
   const set = (field: keyof typeof form) =>
@@ -50,7 +49,8 @@ export function ContractForm({ contract, onSaved, onCancel }: ContractFormProps)
       name: form.name.trim(),
       start_date: form.start_date || null,
       end_date: form.end_date || null,
-      percentage: form.payment_model === 'percentage' ? Number(form.percentage) : null,
+      // The percentage VALUE lives on each PO/assignment, never on the contract
+      percentage: null,
       notes: form.notes.trim() || null,
     }
     const table = supabase.from('contracts')
@@ -86,11 +86,6 @@ export function ContractForm({ contract, onSaved, onCancel }: ContractFormProps)
             {MODELS.map((m) => <option key={m} value={m}>{t(`contracts:models.${m}`)}</option>)}
           </select>
         </label>
-        {form.payment_model === 'percentage' && (
-          <label><span className="label">{t('contracts:fields.percentage')} *</span>
-            <input type="number" min="0.001" max="100" step="0.001" value={form.percentage} onChange={set('percentage')} className="input" required />
-          </label>
-        )}
         <label><span className="label">{t('common:labels.status')}</span>
           <select value={form.status} onChange={set('status')} className="input">
             {STATUSES.map((s) => <option key={s} value={s}>{t(`contracts:status.${s}`)}</option>)}
