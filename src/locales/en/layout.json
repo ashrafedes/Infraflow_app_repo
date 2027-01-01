@@ -20,7 +20,9 @@
     "permits": "Permits",
     "projectControl": "Project Control",
     "dailyProgress": "Daily Progress",
-    "adminConsole": "Admin Console"
+    "adminConsole": "Admin Console",
+    "more": "More",
+    "aiDrafts": "AI Drafts"
   },
   "user": {
     "superAdmin": "Super Admin",
@@ -33,10 +35,31 @@
   },
   "sections": {
     "main": "Main",
-    "projects": "Projects & Locations",
+    "operations": "Operations",
+    "projects": "Projects",
     "inventory": "Inventory",
     "administration": "Administration",
     "platform": "Platform"
+  },
+  "quick": {
+    "title": "Quick Entry",
+    "newReceipt": "New Receipt",
+    "newReceiptDesc": "Receive materials into a warehouse",
+    "newIssue": "New Issue",
+    "newIssueDesc": "Issue materials to a work order",
+    "recordProgress": "Record Daily Progress",
+    "recordProgressDesc": "Enter today's site quantities",
+    "newWorkOrder": "New Work Order",
+    "newWorkOrderDesc": "Create a work order with BOQ"
+  },
+  "search": {
+    "placeholder": "Search WOs, projects, materials…",
+    "kinds": {
+      "wo": "Work Order",
+      "project": "Project",
+      "material": "Material",
+      "permit": "Permit"
+    }
   },
   "sidebar": {
     "expand": "Expand",

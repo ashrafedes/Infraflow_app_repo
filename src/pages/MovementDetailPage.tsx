@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, EmptyState, ConfirmDialog, Alert } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
-import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
+import { ArrowLeft, Trash2, Undo2, Copy } from 'lucide-react'
 import { formatDate, formatNumber, formatDateTime } from '@/lib/utils'
 import { useAuth } from '@/contexts/AuthContext'
 import type { MovementDetail } from '@/types'
@@ -117,9 +117,12 @@ export function MovementDetailPage() {
       <PageHeader
         title={m.movement_number}
         subtitle={`${t(`common:movementTypes.${m.movement_type}`)} — ${formatDate(m.movement_date)}`}
-        action={isCompanyAdmin && (
+        action={
           <div className="flex gap-2">
-            {!m.is_reversal && !reversedBy && (
+            <Link to={`/movements/new?copy=${id}`} className="btn btn-secondary">
+              <Copy className="h-4 w-4" /> {t('movements:detail.duplicate')}
+            </Link>
+            {isCompanyAdmin && !m.is_reversal && !reversedBy && (
               <button
                 onClick={() => setReverseOpen(true)}
                 className="btn btn-secondary"
@@ -127,7 +130,7 @@ export function MovementDetailPage() {
                 <Undo2 className="h-4 w-4" /> {t('movements:detail.reverse')}
               </button>
             )}
-            {!reversedBy && (
+            {isCompanyAdmin && !reversedBy && (
               <button
                 onClick={() => setDeleteOpen(true)}
                 className="btn btn-danger"
@@ -136,7 +139,7 @@ export function MovementDetailPage() {
               </button>
             )}
           </div>
-        )}
+        }
       />
 
       {error && <Alert type="error" message={error} />}

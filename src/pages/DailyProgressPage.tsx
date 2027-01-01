@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, Alert, Modal, ConfirmDialog } from '@/components/ui'
 import { SearchableCombobox, type ComboboxItem } from '@/components/combobox/SearchableCombobox'
+import { DailyEntryGrid } from '@/components/progress/DailyEntryGrid'
 import { useAuth } from '@/contexts/AuthContext'
-import { Plus, Pencil, Trash2, Download } from 'lucide-react'
+import { Plus, Pencil, Trash2, Download, Upload, Copy } from 'lucide-react'
+import { BulkImportModal } from '@/components/import/BulkImportModal'
 import { formatDate, formatNumber } from '@/lib/utils'
 import type { Project, WorkOrder, Activity, Contractor, ProgressEntry } from '@/types'
 
@@ -29,6 +31,7 @@ export function DailyProgressPage() {
   const isAr = i18n.language === 'ar'
   const { profile, user } = useAuth()
   const isCompanyAdmin = profile?.role === 'company_admin'
+  const canBackdate = isCompanyAdmin || profile?.role === 'project_control'
 
   const [entries, setEntries] = useState<EntryRow[]>([])
   const [projects, setProjects] = useState<Project[]>([])
@@ -50,6 +53,7 @@ export function DailyProgressPage() {
 
   // Entry form modal
   const [formOpen, setFormOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -153,6 +157,22 @@ export function DailyProgressPage() {
     setFormOpen(true)
   }
 
+  const openDuplicate = (e: ProgressEntry) => {
+    setEditingId(null)
+    setForm({
+      entry_date: new Date().toISOString().slice(0, 10),
+      project_id: e.project_id,
+      work_order_id: e.work_order_id ?? '',
+      activity_id: e.activity_id,
+      link_code: e.link_code ?? '',
+      qty_done: String(e.qty_done),
+      contractor_id: e.contractor_id ?? '',
+      notes: e.notes ?? '',
+      overrun_confirmed: false,
+    })
+    setFormOpen(true)
+  }
+
   const openEdit = (e: ProgressEntry) => {
     setEditingId(e.id)
     setForm({
@@ -244,11 +264,19 @@ export function DailyProgressPage() {
       <PageHeader
         title={t('progress:daily.title')}
         subtitle={t('progress:daily.subtitle')}
-        action={<button onClick={openCreate} className="btn btn-primary"><Plus className="h-4 w-4" /> {t('progress:daily.newEntry')}</button>}
+        action={
+          <div className="flex gap-2">
+            <button onClick={() => setImportOpen(true)} className="btn btn-secondary"><Upload className="h-4 w-4" /> {t('common:buttons.import')}</button>
+            <button onClick={openCreate} className="btn btn-primary"><Plus className="h-4 w-4" /> {t('progress:daily.newEntry')}</button>
+          </div>
+        }
       />
 
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
       {success && <div className="mb-4"><Alert type="success" message={success} /></div>}
+
+      {/* Mass-entry grid — primary daily entry experience */}
+      <DailyEntryGrid onSaved={fetchData} />
 
       {/* Filters */}
       <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-6">
@@ -302,16 +330,21 @@ export function DailyProgressPage() {
                 <td>{e.contractor_name ?? '—'}</td>
                 <td className="text-gray-500">{e.created_by_name ?? '—'}</td>
                 <td className="text-right">
-                  {canModify(e) && (
-                    <div className="flex justify-end gap-1">
-                      <button onClick={() => openEdit(e)} className="text-gray-400 hover:text-brand-600" title={t('common:buttons.edit')}>
-                        <Pencil className="h-4 w-4" />
-                      </button>
-                      <button onClick={() => setDeleteId(e.id)} className="text-gray-400 hover:text-red-600" title={t('common:buttons.delete')}>
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex justify-end gap-1">
+                    <button onClick={() => openDuplicate(e)} className="text-gray-400 hover:text-brand-600" title={t('progress:daily.duplicate')}>
+                      <Copy className="h-4 w-4" />
+                    </button>
+                    {canModify(e) && (
+                      <>
+                        <button onClick={() => openEdit(e)} className="text-gray-400 hover:text-brand-600" title={t('common:buttons.edit')}>
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button onClick={() => setDeleteId(e.id)} className="text-gray-400 hover:text-red-600" title={t('common:buttons.delete')}>
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
@@ -339,7 +372,14 @@ export function DailyProgressPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="label">{t('progress:daily.columns.date')} *</label>
-              <input type="date" className="input" value={form.entry_date} onChange={(e) => setForm({ ...form, entry_date: e.target.value })} />
+              <input
+                type="date"
+                className="input disabled:bg-gray-50"
+                value={form.entry_date}
+                onChange={(e) => setForm({ ...form, entry_date: e.target.value })}
+                disabled={!canBackdate}
+                title={canBackdate ? undefined : t('progress:daily.backdateRestricted')}
+              />
             </div>
             <div>
               <label className="label">{t('progress:daily.columns.project')} *</label>
@@ -430,6 +470,8 @@ export function DailyProgressPage() {
         confirmLabel={t('common:buttons.delete')}
         danger
       />
+
+      <BulkImportModal entity="progress" open={importOpen} onClose={() => setImportOpen(false)} onDone={fetchData} />
     </div>
   )
 }

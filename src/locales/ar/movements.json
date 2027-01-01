@@ -54,7 +54,8 @@
     "reverseConfirm": "إنشاء حركة عكسية للحركة {{number}}؟ سيتم ترحيل حركة جديدة تلغي جميع آثار المخزون لهذه الحركة، وتبقى الحركة الأصلية في السجل.",
     "reversing": "جاري العكس...",
     "reversalOf": "هذه الحركة عكس للحركة",
-    "reversedBy": "تم عكس هذه الحركة بواسطة"
+    "reversedBy": "تم عكس هذه الحركة بواسطة",
+    "duplicate": "تكرار"
   },
   "new": {
     "title": "حركة جديدة",
@@ -82,7 +83,7 @@
     "selectSupplier": "اختر المورد...",
     "selectMaterial": "اختر المادة...",
     "emptyLines": "لا توجد بنود بعد. أضف مادة للبدء.",
-    "materialRequired": "المادة مطلوبة",
+    "materialRequired": "رقم الصنف والوصف ووحدة القياس مطلوبة",
     "qtyRequired": "يجب أن تكون الكمية أكبر من صفر",
     "fromRequired": "المخزن المصدر مطلوب",
     "toRequired": "المخزن الوجهة مطلوب",
@@ -141,6 +142,10 @@
     "woToContractor": "أمر عمل ← مقاول",
     "woToWo": "أمر عمل ← أمر عمل",
     "newSupplier": "مورد جديد",
-    "newContractor": "مقاول جديد"
+    "newContractor": "مقاول جديد",
+    "material": "مادة",
+    "newMaterial": "مادة جديدة",
+    "scanWithCamera": "مسح باركود بالكاميرا",
+    "unitCost": "تكلفة الوحدة"
   }
 }

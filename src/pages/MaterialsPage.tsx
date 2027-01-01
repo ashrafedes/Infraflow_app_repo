@@ -2,7 +2,9 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, Alert, DirtyBadge, ConfirmDialog, Modal } from '@/components/ui'
-import { Plus, Save, ClipboardPaste, Trash2 } from 'lucide-react'
+import { Plus, Save, ClipboardPaste, Trash2, Upload, QrCode } from 'lucide-react'
+import { BulkImportModal } from '@/components/import/BulkImportModal'
+import { QrLabelModal } from '@/components/QrLabelModal'
 import { Datasheet, comboboxEditor, textCellEditor, checkboxCell, readOnlyCell, numberEditor } from '@/components/grid/Datasheet'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import type { ComboboxItem } from '@/components/combobox/SearchableCombobox'
@@ -38,6 +40,8 @@ export function MaterialsPage() {
   const [catModalOpen, setCatModalOpen] = useState(false)
   const [newCat, setNewCat] = useState('')
   const [pasteErrors, setPasteErrors] = useState<string | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
+  const [qrMaterial, setQrMaterial] = useState<MaterialRow | null>(null)
   const gridContainerRef = useRef<HTMLDivElement>(null)
 
   // Category combobox items
@@ -358,20 +362,31 @@ export function MaterialsPage() {
     {
       key: '_actions',
       name: '',
-      width: 50,
+      width: 80,
       sortable: false,
       resizable: false,
       renderCell: ({ row }) => (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            setDeleteId(row._isNew ? (row._tempId ?? row.id) : row.id)
-          }}
-          className="text-gray-400 hover:text-red-600"
-          title={t('common:buttons.delete')}
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {!row._isNew && (
+            <button
+              onClick={(e) => { e.stopPropagation(); setQrMaterial(row) }}
+              className="text-gray-400 hover:text-brand-600"
+              title={t('common:scan.qrLabel')}
+            >
+              <QrCode className="h-4 w-4" />
+            </button>
+          )}
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setDeleteId(row._isNew ? (row._tempId ?? row.id) : row.id)
+            }}
+            className="text-gray-400 hover:text-red-600"
+            title={t('common:buttons.delete')}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       ),
     },
   ], [categoryItems, categoryLabel, t])
@@ -384,9 +399,14 @@ export function MaterialsPage() {
         title={t('materials:title')}
         subtitle={t('materials:subtitle')}
         action={
-          <button onClick={addNewRow} className="btn btn-primary">
-            <Plus className="h-4 w-4" /> {t('materials:buttons.addRow')}
-          </button>
+          <div className="flex gap-2">
+            <button onClick={() => setImportOpen(true)} className="btn btn-secondary">
+              <Upload className="h-4 w-4" /> {t('common:buttons.import')}
+            </button>
+            <button onClick={addNewRow} className="btn btn-primary">
+              <Plus className="h-4 w-4" /> {t('materials:buttons.addRow')}
+            </button>
+          </div>
         }
       />
 
@@ -464,6 +484,9 @@ export function MaterialsPage() {
         confirmLabel={t('common:buttons.delete')}
         danger
       />
+
+      <BulkImportModal entity="materials" open={importOpen} onClose={() => setImportOpen(false)} onDone={fetchData} />
+      <QrLabelModal material={qrMaterial} onClose={() => setQrMaterial(null)} />
     </div>
   )
 }

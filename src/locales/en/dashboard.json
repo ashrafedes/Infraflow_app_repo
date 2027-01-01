@@ -59,5 +59,8 @@
       "expired": "Expired"
     }
   },
-  "projectsBehind": "Projects Behind: {{count}}"
+  "projectsBehind": "Projects Behind: {{count}}",
+  "needsAttention": "Needs attention",
+  "permitsExpiringCount": "Permits expiring ≤30d",
+  "lowStockCount": "Low / out of stock"
 }

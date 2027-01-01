@@ -1,0 +1,91 @@
+{
+  "types": {
+    "receipt": "Receipt",
+    "progress": "Daily Progress",
+    "movement": "Movement"
+  },
+  "sources": {
+    "photo": "Photo",
+    "voice": "Voice",
+    "text": "Text"
+  },
+  "status": {
+    "pending": "Pending review",
+    "attachment_only": "Attachment only",
+    "confirmed": "Confirmed",
+    "rejected": "Rejected"
+  },
+  "inbox": {
+    "title": "AI Drafts",
+    "subtitle": "Review AI-captured data before it touches stock or progress",
+    "newCapture": "AI Capture",
+    "aiSettings": "AI Settings",
+    "noAiConfigured": "No AI provider configured — captures are saved as attachment-only drafts for manual entry. Open AI Settings to connect one.",
+    "openFilter": "Needs review",
+    "allFilter": "All drafts",
+    "empty": "No drafts to review",
+    "manualEntry": "Manual entry needed",
+    "lineCount": "{{count}} lines",
+    "columns": {
+      "type": "Type",
+      "source": "Source",
+      "status": "Status",
+      "summary": "Summary",
+      "model": "Model",
+      "captured": "Captured"
+    }
+  },
+  "capture": {
+    "title": "AI Capture",
+    "type": "What are you capturing?",
+    "source": "Source",
+    "photoFile": "Photo of delivery note / progress sheet",
+    "voiceFile": "Voice note (audio file)",
+    "pasteText": "Paste the message",
+    "pastePlaceholder": "e.g. a WhatsApp message from the site supervisor…",
+    "chooseFile": "Choose file…",
+    "pasteRequired": "Paste the text first.",
+    "fileRequired": "Choose a file first.",
+    "createDraft": "Create Draft",
+    "noAiNotice": "No AI provider is configured — the draft will be saved with the attachment only, for manual review.",
+    "failed": "Could not create the draft"
+  },
+  "review": {
+    "title": "Review draft — {{type}}",
+    "source": "Source document",
+    "transcript": "Transcript / source text",
+    "supplier": "Supplier",
+    "warehouse": "Warehouse",
+    "project": "Project",
+    "link": "Link / Section",
+    "activity": "Activity",
+    "material": "Material",
+    "match": "Matched",
+    "noMatch": "No match",
+    "newItem": "New item?",
+    "createSupplier": "Create new supplier \"{{name}}\" on confirm",
+    "totalMismatch": "Sum of lines ({{sum}}) does not match the document total ({{total}})",
+    "blockers": "Fix these before confirming:",
+    "lowField": "Field \"{{field}}\" has low confidence — edit it",
+    "lowLineQty": "Row {{row}}: quantity has low confidence — edit it",
+    "noMaterial": "Row {{row}}: no material matched — pick a match or tick \"New item?\"",
+    "newMaterialMissing": "Row {{row}}: new material needs item number, name and UOM",
+    "noActivity": "Row {{row}}: activity not found in the project",
+    "noWarehouse": "Warehouse not matched — edit the warehouse code",
+    "noSupplier": "Supplier not matched — edit the name or tick \"create supplier\"",
+    "noProject": "Project not matched — edit the project code",
+    "badQty": "Row {{row}}: quantity must be a non-zero number",
+    "overrunBlock": "A line exceeds 120% of its target — tick the overrun confirmation below",
+    "overrunConfirm": "I confirm progress quantities that exceed the activity target",
+    "confirm": "Confirm & Post",
+    "reject": "Reject"
+  },
+  "settings": {
+    "title": "AI Provider Settings",
+    "note": "Connect an OpenAI-compatible endpoint. Extractions are drafts only — a human always confirms before data is posted. Cost per extraction is logged on each draft.",
+    "endpoint": "API endpoint",
+    "apiKey": "API key",
+    "model": "Model",
+    "clear": "Clear"
+  }
+}

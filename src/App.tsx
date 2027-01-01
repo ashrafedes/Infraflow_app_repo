@@ -19,6 +19,7 @@ import { WorkOrderDetailPage } from '@/pages/WorkOrderDetailPage'
 import { MovementsPage } from '@/pages/MovementsPage'
 import { NewMovementPage } from '@/pages/NewMovementPage'
 import { MovementDetailPage } from '@/pages/MovementDetailPage'
+import { DraftsInboxPage } from '@/pages/DraftsInboxPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { PermitsPage } from '@/pages/PermitsPage'
 import { UsersPage } from '@/pages/UsersPage'
@@ -88,6 +89,7 @@ function ProtectedRoutes() {
           <Route path="/movements" element={<MovementsPage />} />
           <Route path="/movements/new" element={<NewMovementPage />} />
           <Route path="/movements/:id" element={<MovementDetailPage />} />
+          <Route path="/drafts" element={<DraftsInboxPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/company-admin" element={<CompanyAdminPage />} />
           <Route path="/users" element={<UsersPage />} />

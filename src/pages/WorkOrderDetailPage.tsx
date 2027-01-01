@@ -4,7 +4,8 @@ import { useParams, Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, EmptyState, Alert } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
-import { Plus, Trash2, ArrowLeft } from 'lucide-react'
+import { Plus, Trash2, ArrowLeft, Upload } from 'lucide-react'
+import { BulkImportModal } from '@/components/import/BulkImportModal'
 import { formatNumber } from '@/lib/utils'
 import type { WorkOrder, WorkOrderBOQ, Material } from '@/types'
 
@@ -16,6 +17,7 @@ export function WorkOrderDetailPage() {
   const [materials, setMaterials] = useState<Material[]>([])
   const [loading, setLoading] = useState(true)
   const [modalOpen, setModalOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState({ material_id: '', planned_quantity: '' })
@@ -66,7 +68,12 @@ export function WorkOrderDetailPage() {
       <PageHeader
         title={t('workOrders:detail.woPrefix', { number: wo.work_order_number })}
         subtitle={`${wo.project_name} — ${wo.work_location_name}`}
-        action={<button onClick={() => setModalOpen(true)} className="btn btn-primary"><Plus className="h-4 w-4" /> {t('workOrders:boq.addLine')}</button>}
+        action={
+          <div className="flex gap-2">
+            <button onClick={() => setImportOpen(true)} className="btn btn-secondary"><Upload className="h-4 w-4" /> {t('common:buttons.import')}</button>
+            <button onClick={() => setModalOpen(true)} className="btn btn-primary"><Plus className="h-4 w-4" /> {t('workOrders:boq.addLine')}</button>
+          </div>
+        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -117,6 +124,8 @@ export function WorkOrderDetailPage() {
       </Modal>
 
       <ConfirmDialog open={!!deleteId} onClose={() => setDeleteId(null)} onConfirm={handleDeleteBoq} title={t('workOrders:boq.deleteTitle')} message={t('workOrders:boq.deleteMessage')} confirmLabel={t('common:buttons.remove')} danger />
+
+      <BulkImportModal entity="boq" workOrderId={id} open={importOpen} onClose={() => setImportOpen(false)} onDone={fetchData} />
     </div>
   )
 }

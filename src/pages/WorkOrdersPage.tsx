@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, Alert, DirtyBadge } from '@/components/ui'
@@ -47,8 +48,9 @@ export function WorkOrdersPage() {
   // Selected WO for detail panel
   const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  // Create WO modal (immutable fields only)
-  const [createModalOpen, setCreateModalOpen] = useState(false)
+  // Create WO modal (immutable fields only) — ?create=1 opens it directly (Quick Entry)
+  const [searchParams] = useSearchParams()
+  const [createModalOpen, setCreateModalOpen] = useState(searchParams.get('create') === '1')
   const [createForm, setCreateForm] = useState({
     work_order_number: '', site_code: '', project_id: '', work_location_id: '',
     supervisor: '', contractor_id: '', start_date: '', end_date: '',

@@ -54,7 +54,8 @@
     "reverseConfirm": "Create a reversal movement for {{number}}? A new movement will be posted that undoes all stock effects of this one. The original stays on record.",
     "reversing": "Reversing...",
     "reversalOf": "This is a reversal of movement",
-    "reversedBy": "This movement was reversed by"
+    "reversedBy": "This movement was reversed by",
+    "duplicate": "Duplicate"
   },
   "new": {
     "title": "New Movement",
@@ -82,7 +83,7 @@
     "selectSupplier": "Select supplier...",
     "selectMaterial": "Select material...",
     "emptyLines": "No lines yet. Add a material to start.",
-    "materialRequired": "Material is required",
+    "materialRequired": "Item number, description and UOM are required",
     "qtyRequired": "Quantity must be greater than 0",
     "fromRequired": "Source warehouse is required",
     "toRequired": "Destination warehouse is required",
@@ -141,6 +142,10 @@
     "woToContractor": "WO → Contractor",
     "woToWo": "WO → WO",
     "newSupplier": "New supplier",
-    "newContractor": "New contractor"
+    "newContractor": "New contractor",
+    "material": "Material",
+    "newMaterial": "New Material",
+    "scanWithCamera": "Scan barcode with camera",
+    "unitCost": "Unit Cost"
   }
 }

@@ -20,7 +20,9 @@
     "permits": "التصاريح",
     "projectControl": "مراقبة المشاريع",
     "dailyProgress": "التقدم اليومي",
-    "adminConsole": "لوحة الإدارة"
+    "adminConsole": "لوحة الإدارة",
+    "more": "المزيد",
+    "aiDrafts": "مسودات AI"
   },
   "user": {
     "superAdmin": "مدير النظام",
@@ -33,10 +35,31 @@
   },
   "sections": {
     "main": "الرئيسية",
-    "projects": "المشاريع والمواقع",
+    "operations": "العمليات",
+    "projects": "المشاريع",
     "inventory": "المخزون",
     "administration": "الإدارة",
     "platform": "المنصة"
+  },
+  "quick": {
+    "title": "إدخال سريع",
+    "newReceipt": "توريد جديد",
+    "newReceiptDesc": "توريد مواد إلى المخزن",
+    "newIssue": "صرف جديد",
+    "newIssueDesc": "صرف مواد لأمر شغل",
+    "recordProgress": "تسجيل التقدم اليومي",
+    "recordProgressDesc": "إدخال كميات اليوم في الموقع",
+    "newWorkOrder": "أمر شغل جديد",
+    "newWorkOrderDesc": "إنشاء أمر شغل مع مقايسة"
+  },
+  "search": {
+    "placeholder": "ابحث في أوامر الشغل والمشاريع والمواد…",
+    "kinds": {
+      "wo": "أمر شغل",
+      "project": "مشروع",
+      "material": "مادة",
+      "permit": "تصريح"
+    }
   },
   "sidebar": {
     "expand": "توسيع",

@@ -6,7 +6,8 @@ import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner, FeatureGate, LockedState } from '@/components/ui'
 import { FEATURES } from '@/lib/entitlements'
 import { formatNumber, formatDate } from '@/lib/utils'
-import { ArrowLeftRight, Package, ClipboardList, AlertTriangle, TrendingUp, FileBarChart, Boxes, FileBadge, Gauge } from 'lucide-react'
+import { ArrowLeftRight, Package, ClipboardList, AlertTriangle, TrendingUp, FileBadge, Gauge } from 'lucide-react'
+import { QUICK_TASKS } from '@/components/Layout'
 import type { MovementDetail, WarehouseBalance, ActivityProgress, Project } from '@/types'
 import { permitStatus, daysUntilExpiry } from '@/pages/PermitsPage'
 import { computeProjectProgress, plannedPct, varianceStatus } from '@/lib/progress'
@@ -157,6 +158,17 @@ export function Dashboard() {
     <div>
       <PageHeader title={t('dashboard:title')} subtitle={t('dashboard:welcome', { name: profile?.full_name })} />
 
+      {/* Daily task action cards */}
+      <div className="grid grid-cols-2 gap-4 mb-6 lg:grid-cols-4">
+        {QUICK_TASKS.map((task) => (
+          <Link key={task.to} to={task.to} className="card p-5 transition-colors hover:border-brand-300 hover:bg-brand-50/40">
+            <task.icon className="h-8 w-8 text-brand-600" />
+            <p className="mt-3 font-semibold text-gray-900">{t(task.labelKey)}</p>
+            <p className="mt-0.5 text-xs text-gray-500">{t(task.descKey)}</p>
+          </Link>
+        ))}
+      </div>
+
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 mb-6 lg:grid-cols-4">
         {statCards.map((stat) => (
@@ -172,19 +184,25 @@ export function Dashboard() {
         ))}
       </div>
 
-      {/* Projects Behind strip */}
-      <Link
-        to="/project-control"
-        className="mb-6 flex items-center justify-between rounded-xl border px-5 py-3 transition-colors hover:bg-gray-50 card"
-      >
-        <div className="flex items-center gap-3">
-          <Gauge className={`h-5 w-5 ${projectsBehind > 0 ? 'text-red-500' : 'text-green-600'}`} />
-          <span className="text-sm font-medium">
-            {t('dashboard:projectsBehind', { count: projectsBehind })}
-          </span>
-        </div>
-        <span className={`badge ${projectsBehind > 0 ? 'badge-red' : 'badge-green'}`}>{formatNumber(projectsBehind)}</span>
-      </Link>
+      {/* Needs attention strip */}
+      <div className="card mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3">
+        <span className="text-xs font-semibold uppercase tracking-wide text-gray-400">{t('dashboard:needsAttention')}</span>
+        <Link to="/permits" className="flex items-center gap-2 text-sm font-medium hover:underline">
+          <FileBadge className={`h-4 w-4 ${expiringPermits.length > 0 ? 'text-amber-500' : 'text-gray-400'}`} />
+          {t('dashboard:permitsExpiringCount', { count: expiringPermits.length })}
+          <span className={`badge ${expiringPermits.length > 0 ? 'badge-yellow' : 'badge-gray'}`}>{formatNumber(expiringPermits.length)}</span>
+        </Link>
+        <Link to="/project-control" className="flex items-center gap-2 text-sm font-medium hover:underline">
+          <Gauge className={`h-4 w-4 ${projectsBehind > 0 ? 'text-red-500' : 'text-green-600'}`} />
+          {t('dashboard:projectsBehind', { count: projectsBehind })}
+          <span className={`badge ${projectsBehind > 0 ? 'badge-red' : 'badge-green'}`}>{formatNumber(projectsBehind)}</span>
+        </Link>
+        <Link to="/materials" className="flex items-center gap-2 text-sm font-medium hover:underline">
+          <AlertTriangle className={`h-4 w-4 ${stats.lowStock > 0 ? 'text-red-500' : 'text-gray-400'}`} />
+          {t('dashboard:lowStockCount', { count: stats.lowStock })}
+          <span className={`badge ${stats.lowStock > 0 ? 'badge-red' : 'badge-gray'}`}>{formatNumber(stats.lowStock)}</span>
+        </Link>
+      </div>
 
       {/* Permits Expiring (30 days) */}
       <div className="card p-5 mb-6">
@@ -297,26 +315,6 @@ export function Dashboard() {
             </div>
           )}
         </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="mt-6 flex gap-3 flex-wrap">
-        <Link to="/movements/new" className="btn btn-primary">
-          <ArrowLeftRight className="h-4 w-4" />
-          {t('dashboard:quickActions.newMovement')}
-        </Link>
-        <Link to="/work-orders" className="btn btn-secondary">
-          <ClipboardList className="h-4 w-4" />
-          {t('dashboard:quickActions.workOrders')}
-        </Link>
-        <Link to="/materials" className="btn btn-secondary">
-          <Boxes className="h-4 w-4" />
-          {t('dashboard:quickActions.materials')}
-        </Link>
-        <Link to="/reports" className="btn btn-secondary">
-          <FileBarChart className="h-4 w-4" />
-          {t('dashboard:quickActions.reports')}
-        </Link>
       </div>
 
       {/* Advanced Dashboard (entitlement-gated) */}

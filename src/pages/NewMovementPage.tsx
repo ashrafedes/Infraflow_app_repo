@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
 import { LoadingSpinner, Alert, DirtyBadge, Modal } from '@/components/ui'
 import { SearchableCombobox, type ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { Datasheet, comboboxEditor, numberEditor, textCellEditor, readOnlyCell } from '@/components/grid/Datasheet'
@@ -9,8 +10,9 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { parseClipboard, transformers, validators, type ClipboardColumnSchema } from '@/lib/clipboard'
 import { Plus, Save, Trash2, ArrowLeft, ClipboardPaste, Copy, ScanLine, ListChecks } from 'lucide-react'
+import { BarcodeScannerModal } from '@/components/BarcodeScannerModal'
 import type { Column } from 'react-data-grid'
-import type { MovementType, Warehouse, WorkOrder, Supplier, Contractor, Material } from '@/types'
+import type { MovementType, Warehouse, WorkOrder, Supplier, Contractor, Material, MaterialMovement } from '@/types'
 
 // ============================================================================
 // Types
@@ -46,13 +48,18 @@ function emptyLine(): MovementLineRow {
 export function NewMovementPage() {
   const { t } = useTranslation('movements')
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pasteErrors, setPasteErrors] = useState<string | null>(null)
 
   // Header fields
-  const [movementType, setMovementType] = useState<MovementType>('RECEIPT')
+  const [searchParams] = useSearchParams()
+  const [movementType, setMovementType] = useState<MovementType>(() => {
+    const p = searchParams.get('type')?.toUpperCase()
+    return p && ['RECEIPT', 'ISSUE', 'USAGE', 'TRANSFER', 'RETURN', 'ADJUSTMENT'].includes(p) ? (p as MovementType) : 'RECEIPT'
+  })
   const [movementDate, setMovementDate] = useState(new Date().toISOString().split('T')[0])
   const [notes, setNotes] = useState('')
 
@@ -81,6 +88,52 @@ export function NewMovementPage() {
   const [contractors, setContractors] = useState<Contractor[]>([])
   const [materials, setMaterials] = useState<Material[]>([])
   const [balances, setBalances] = useState<Record<string, number>>({})
+
+  // Camera barcode scanner + quick-add material
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [materialModal, setMaterialModal] = useState<{ open: boolean; saving: boolean; error: string | null }>({ open: false, saving: false, error: null })
+  const [materialForm, setMaterialForm] = useState({ item_number: '', short_description: '', uom: '', unit_cost: '', category_id: '' })
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([])
+
+  // Quick-add material: insert master data, then set it on the first empty line
+  const nextItemNumber = () => {
+    const maxSeq = materials.reduce((max, m) => {
+      const mm = /^MAT-(\d+)$/i.exec(m.item_number?.trim() ?? '')
+      return mm ? Math.max(max, parseInt(mm[1], 10)) : max
+    }, 0)
+    return `MAT-${String(maxSeq + 1).padStart(4, '0')}`
+  }
+
+  const handleQuickAddMaterial = async () => {
+    if (!materialForm.item_number.trim() || !materialForm.short_description.trim() || !materialForm.uom.trim()) {
+      setMaterialModal((m) => ({ ...m, error: t('movements:new.materialRequired') }))
+      return
+    }
+    setMaterialModal((m) => ({ ...m, saving: true, error: null }))
+    const { data, error: err } = await supabase
+      .from('materials')
+      .insert({
+        item_number: materialForm.item_number.trim(),
+        short_description: materialForm.short_description.trim(),
+        uom: materialForm.uom.trim(),
+        category_id: materialForm.category_id || null,
+        unit_cost: materialForm.unit_cost ? Number(materialForm.unit_cost) : null,
+        is_active: true,
+      })
+      .select('*')
+      .single()
+    if (err) { setMaterialModal((m) => ({ ...m, saving: false, error: err.message })); return }
+    const mat = data as Material
+    setMaterials((prev) => [...prev, mat].sort((a, b) => a.item_number.localeCompare(b.item_number)))
+    // Select it on the first empty material cell (or append a line)
+    setLines((prev) => {
+      const idx = prev.findIndex((l) => !l.material_id)
+      const target = idx >= 0 ? idx : prev.length - 1
+      const next = prev.map((l, i) => i === target ? { ...l, material_id: mat.id, short_description: mat.short_description, uom: mat.uom } : l)
+      return idx >= 0 ? next : [...prev.map((l) => ({ ...l })), { ...emptyLine(), material_id: mat.id, short_description: mat.short_description, uom: mat.uom }]
+    })
+    setMaterialModal({ open: false, saving: false, error: null })
+  }
 
   // Quick-create modal for supplier/contractor
   const [quickCreate, setQuickCreate] = useState<{
@@ -128,6 +181,76 @@ export function NewMovementPage() {
     window.addEventListener('focus', onFocus)
     return () => window.removeEventListener('focus', onFocus)
   }, [fetchRefData])
+
+  // ============================================================================
+  // ?copy=<id> duplicates a movement; otherwise smart defaults remember the
+  // last-used context per user (warehouse / project / supplier / contractor).
+  // ?type= always wins over the remembered movement_type.
+  // ============================================================================
+  const [ctxApplied, setCtxApplied] = useState(false)
+  useEffect(() => {
+    if (loading || ctxApplied) return
+    const copyId = searchParams.get('copy')
+    if (copyId) {
+      Promise.all([
+        supabase.from('material_movements').select('*').eq('id', copyId).single(),
+        supabase.from('material_movement_lines').select('*').eq('movement_id', copyId).limit(500),
+      ]).then(([m, ls]) => {
+        const mov = m.data as MaterialMovement | null
+        if (mov) {
+          setMovementType(mov.movement_type)
+          setSupplierId(mov.supplier_id ?? '')
+          setSourceWarehouseId(mov.source_warehouse_id ?? '')
+          setSourceWorkOrderId(mov.source_work_order_id ?? '')
+          setDestWarehouseId(mov.destination_warehouse_id ?? '')
+          setDestWorkOrderId(mov.destination_work_order_id ?? '')
+          setContractorId(mov.contractor_id ?? '')
+          setNotes(mov.notes ?? '')
+          if (mov.movement_type === 'TRANSFER') {
+            setTransferSubType(mov.contractor_id ? 'wo_to_contractor' : mov.destination_work_order_id ? 'wo_to_wo' : 'wh_to_wh')
+          }
+          if (mov.movement_type === 'ADJUSTMENT') {
+            setAdjustmentType(mov.adjustment_type ?? 'increase')
+            setAdjustmentReason(mov.adjustment_reason ?? '')
+          }
+        }
+        const lrows = (ls.data ?? []) as { material_id: string; quantity: number; notes: string | null }[]
+        if (lrows.length) {
+          setLines(lrows.map((l) => {
+            const mat = materials.find((mm) => mm.id === l.material_id)
+            return {
+              ...emptyLine(),
+              material_id: l.material_id,
+              quantity: l.quantity,
+              notes: l.notes ?? '',
+              short_description: mat?.short_description ?? '',
+              uom: mat?.uom ?? '',
+              available_balance: balances[l.material_id] ?? null,
+            }
+          }))
+        }
+        setCtxApplied(true)
+      })
+      return
+    }
+    if (user) {
+      try {
+        const saved = JSON.parse(localStorage.getItem(`if_lastmov_${user.id}`) ?? 'null') as Record<string, string> | null
+        if (saved) {
+          if (!searchParams.get('type') && saved.movement_type) setMovementType(saved.movement_type as MovementType)
+          setSupplierId(saved.supplier_id ?? '')
+          setSourceWarehouseId(saved.source_warehouse_id ?? '')
+          setSourceWorkOrderId(saved.source_work_order_id ?? '')
+          setDestWarehouseId(saved.destination_warehouse_id ?? '')
+          setDestWorkOrderId(saved.destination_work_order_id ?? '')
+          setContractorId(saved.contractor_id ?? '')
+          if (saved.transfer_sub_type) setTransferSubType(saved.transfer_sub_type as typeof transferSubType)
+        }
+      } catch { /* ignore */ }
+    }
+    setCtxApplied(true)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, ctxApplied])
 
   // ============================================================================
   // Combobox items
@@ -752,6 +875,17 @@ export function NewMovementPage() {
       })
 
       if (rpcError) throw rpcError
+      // Remember this context for next time (smart defaults)
+      if (user) {
+        try {
+          localStorage.setItem(`if_lastmov_${user.id}`, JSON.stringify({
+            movement_type: movementType, supplier_id: supplierId,
+            source_warehouse_id: sourceWarehouseId, source_work_order_id: sourceWorkOrderId,
+            destination_warehouse_id: destWarehouseId, destination_work_order_id: destWorkOrderId,
+            contractor_id: contractorId, transfer_sub_type: transferSubType,
+          }))
+        } catch { /* ignore */ }
+      }
       // Navigate to the new movement detail page
       navigate(`/movements/${data}`)
     } catch (err: unknown) {
@@ -993,7 +1127,21 @@ export function NewMovementPage() {
               <button onClick={handleBarcodeSubmit} className="btn btn-secondary btn-sm" title="Add line from scanned item number">
                 Add
               </button>
+              <button onClick={() => setScannerOpen(true)} className="btn btn-secondary btn-sm" title={t('movements:new.scanWithCamera')}>
+                <ScanLine className="h-3 w-3" />
+              </button>
             </div>
+            <button
+              onClick={() => {
+                setMaterialForm({ item_number: nextItemNumber(), short_description: '', uom: '', unit_cost: '', category_id: '' })
+                supabase.from('material_categories').select('id,name').limit(500).then(({ data }) => setCategories((data ?? []) as { id: string; name: string }[]))
+                setMaterialModal({ open: true, saving: false, error: null })
+              }}
+              className="btn btn-secondary btn-sm"
+              title={t('movements:new.newMaterial')}
+            >
+              <Plus className="h-3 w-3" /> {t('movements:new.material')}
+            </button>
             {barcodeError && <span className="text-xs text-red-600">{barcodeError}</span>}
             {/* Fill from BOQ — only for ISSUE / USAGE */}
             {(movementType === 'ISSUE' || movementType === 'USAGE') && (
@@ -1089,6 +1237,53 @@ export function NewMovementPage() {
               className="btn btn-primary"
             >
               {quickCreate.saving ? t('common:buttons.creating') : t('common:buttons.create')}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Camera barcode scanner */}
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScan={(value) => { setBarcodeInput(value); setTimeout(handleBarcodeSubmit, 0) }}
+      />
+
+      {/* Quick-add material — returns with the new material set on the current line */}
+      <Modal open={materialModal.open} onClose={() => setMaterialModal((m) => ({ ...m, open: false }))} title={t('movements:new.newMaterial')}>
+        <div className="space-y-4">
+          {materialModal.error && <Alert type="error" message={materialModal.error} />}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">{t('common:labels.itemNumber')} *</label>
+              <input className="input font-mono" value={materialForm.item_number} onChange={(e) => setMaterialForm({ ...materialForm, item_number: e.target.value })} />
+            </div>
+            <div>
+              <label className="label">{t('common:labels.uom')} *</label>
+              <input className="input" value={materialForm.uom} onChange={(e) => setMaterialForm({ ...materialForm, uom: e.target.value })} placeholder="m / unit / kg" />
+            </div>
+          </div>
+          <div>
+            <label className="label">{t('common:labels.description')} *</label>
+            <input className="input" value={materialForm.short_description} onChange={(e) => setMaterialForm({ ...materialForm, short_description: e.target.value })} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">{t('common:labels.category')}</label>
+              <select className="input" value={materialForm.category_id} onChange={(e) => setMaterialForm({ ...materialForm, category_id: e.target.value })}>
+                <option value="">—</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label">{t('movements:new.unitCost')}</label>
+              <input type="number" min="0" step="any" className="input" value={materialForm.unit_cost} onChange={(e) => setMaterialForm({ ...materialForm, unit_cost: e.target.value })} />
+            </div>
+          </div>
+          <div className="flex justify-end gap-3">
+            <button onClick={() => setMaterialModal((m) => ({ ...m, open: false }))} className="btn btn-secondary">{t('common:buttons.cancel')}</button>
+            <button onClick={handleQuickAddMaterial} disabled={materialModal.saving} className="btn btn-primary">
+              {materialModal.saving ? t('common:buttons.creating') : t('common:buttons.create')}
             </button>
           </div>
         </div>

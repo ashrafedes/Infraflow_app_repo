@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, EmptyState, SearchInput } from '@/components/ui'
 import { MobileCardList } from '@/components/grid/MobileCardList'
-import { Plus, Eye } from 'lucide-react'
+import { Plus, Eye, Upload } from 'lucide-react'
+import { BulkImportModal } from '@/components/import/BulkImportModal'
 import { formatDate, formatNumber } from '@/lib/utils'
 import type { MovementDetail, MovementType } from '@/types'
 
@@ -24,6 +25,9 @@ export function MovementsPage() {
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('')
+  const [importOpen, setImportOpen] = useState(false)
+
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     async function fetchData() {
@@ -37,7 +41,7 @@ export function MovementsPage() {
       setLoading(false)
     }
     fetchData()
-  }, [typeFilter])
+  }, [typeFilter, reloadKey])
 
   const filtered = items.filter(i => {
     if (!search) return true
@@ -62,7 +66,12 @@ export function MovementsPage() {
       <PageHeader
         title={t('movements:title')}
         subtitle={t('movements:subtitle')}
-        action={<Link to="/movements/new" className="btn btn-primary"><Plus className="h-4 w-4" /> {t('movements:newMovement')}</Link>}
+        action={
+          <div className="flex gap-2">
+            <button onClick={() => setImportOpen(true)} className="btn btn-secondary"><Upload className="h-4 w-4" /> {t('common:buttons.import')}</button>
+            <Link to="/movements/new" className="btn btn-primary"><Plus className="h-4 w-4" /> {t('movements:newMovement')}</Link>
+          </div>
+        }
       />
 
       <div className="mb-4 flex gap-3 flex-wrap">
@@ -135,6 +144,8 @@ export function MovementsPage() {
           />
         </div>
       )}
+
+      <BulkImportModal entity="receipts" open={importOpen} onClose={() => setImportOpen(false)} onDone={() => setReloadKey((k) => k + 1)} />
     </div>
   )
 }

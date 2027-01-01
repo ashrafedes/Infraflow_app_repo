@@ -27,7 +27,8 @@
     "audit": "Audit",
     "loadMore": "Load More",
     "createNew": "Create new",
-    "print": "Print"
+    "print": "Print",
+    "import": "Import"
   },
   "labels": {
     "name": "Name",
@@ -62,7 +63,8 @@
     "none": "None",
     "selectPlaceholder": "Select...",
     "noContractor": "No contractor",
-    "sar": "SAR"
+    "sar": "SAR",
+    "loading": "Loading..."
   },
   "status": {
     "active": "Active",
@@ -144,5 +146,43 @@
     "uploadFailed": "Failed to upload file",
     "deleteFailed": "Failed to delete file",
     "downloadFailed": "Failed to generate download link"
+  },
+  "import": {
+    "downloadTemplate": "Download template",
+    "uploadCsv": "Upload CSV",
+    "noRows": "The file has no data rows.",
+    "missingColumns": "Missing required columns: {{columns}}",
+    "valid": "valid",
+    "warnings": "warnings",
+    "errors": "errors",
+    "status": "Status",
+    "confirm": "Import {{count}} rows",
+    "imported": "{{count}} rows imported successfully",
+    "errorReport": "Error report",
+    "materials": {
+      "title": "Import Materials",
+      "hint": "One material per row. item_number must be unique; category is matched by name (optional)."
+    },
+    "receipts": {
+      "title": "Import Receipts",
+      "hint": "One line per row. Rows sharing the same receipt_no are grouped into one movement. date must be YYYY-MM-DD; warehouse + item_number are matched by code."
+    },
+    "progress": {
+      "title": "Import Daily Progress",
+      "hint": "One entry per row. date must be YYYY-MM-DD; project/activity matched by code; negative quantities allowed as corrections."
+    },
+    "boq": {
+      "title": "Import BOQ Lines",
+      "hint": "One BOQ line per row for this work order. item_number matched against materials; planned_quantity must be positive."
+    }
+  },
+  "scan": {
+    "title": "Scan Barcode",
+    "hint": "Point the camera at a barcode or QR code",
+    "notSupported": "Camera scanning is not supported in this browser — use a USB scanner or type the item number.",
+    "noCamera": "No camera available on this device.",
+    "permissionDenied": "Camera permission was denied.",
+    "qrLabel": "QR Label",
+    "printLabel": "Print Label"
   }
 }

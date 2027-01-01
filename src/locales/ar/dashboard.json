@@ -59,5 +59,8 @@
       "expired": "منتهي"
     }
   },
-  "projectsBehind": "مشاريع متأخرة: {{count}}"
+  "projectsBehind": "مشاريع متأخرة: {{count}}",
+  "needsAttention": "يحتاج انتباه",
+  "permitsExpiringCount": "تصاريح تنتهي خلال ٣٠ يوم",
+  "lowStockCount": "مخزون منخفض / نافد"
 }
