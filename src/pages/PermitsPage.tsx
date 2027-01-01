@@ -419,7 +419,10 @@ export function PermitsPage() {
                 {selectedPermit._dirty && <div className="mt-3"><DirtyBadge dirty /></div>}
               </div>
 
-              <PermitIssuesPanel permitId={selectedPermit.id} />
+              <PermitIssuesPanel
+                permitId={selectedPermit.id}
+                onChanged={(list) => setIssuesByPermit((m) => { const n = new Map(m); n.set(selectedPermit.id, list); return n })}
+              />
 
               <AttachmentList entityType="permit" entityId={selectedPermit.id} />
             </div>

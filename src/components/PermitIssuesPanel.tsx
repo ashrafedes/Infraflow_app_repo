@@ -17,7 +17,7 @@ const emptyForm = {
 }
 
 /** The permit's issue chain (إصدارات): new → extensions → completion → clearance. */
-export function PermitIssuesPanel({ permitId }: { permitId: string }) {
+export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; onChanged?: (issues: PermitIssue[]) => void }) {
   const { t } = useTranslation(['permits', 'common'])
   const { profile } = useAuth()
   const canEdit = CAN_EDIT.has(profile?.role ?? '')
@@ -31,8 +31,12 @@ export function PermitIssuesPanel({ permitId }: { permitId: string }) {
     const { data, error: err } = await supabase
       .from('permit_issues').select('*').eq('permit_id', permitId).order('created_at').limit(200)
     if (err) setError(err.message)
-    else setIssues((data ?? []) as PermitIssue[])
-  }, [permitId])
+    else {
+      const list = (data ?? []) as PermitIssue[]
+      setIssues(list)
+      onChanged?.(list)
+    }
+  }, [permitId, onChanged])
 
   useEffect(() => { setIssues([]); setError(null); load() }, [load])
 
