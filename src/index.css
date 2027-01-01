@@ -105,7 +105,6 @@
   font-size: 14px;
   border: 1px solid var(--rdg-border-color);
   border-radius: 0.75rem;
-  overflow: hidden;
 }
 
 .rdg-header-row {
