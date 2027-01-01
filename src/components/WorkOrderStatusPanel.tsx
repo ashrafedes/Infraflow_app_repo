@@ -123,8 +123,8 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, assigned,
       <ol className="flex gap-1 overflow-x-auto pb-2">
         {steps.map((s, i) => (
           <li key={s} className="min-w-20 flex-1 text-center text-xs">
-            <div className={cn('mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full border',
-              i < stepIndex ? 'border-brand-600 bg-brand-600 text-white' : i === stepIndex ? 'border-brand-600 font-bold text-brand-600' : 'border-gray-300 text-gray-400')}>
+            <div className={cn('mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-full border-2',
+              i < stepIndex ? 'border-brand-600 bg-brand-600 text-white' : i === stepIndex ? 'border-brand-600 bg-brand-50 font-bold text-brand-600 ring-2 ring-brand-200' : 'border-gray-300 text-gray-400')}>
               {i < stepIndex ? <Check className="h-4 w-4" /> : i + 1}
             </div>
             <span className={i === stepIndex ? 'font-semibold' : 'text-gray-500'}>{label(s)}</span>
