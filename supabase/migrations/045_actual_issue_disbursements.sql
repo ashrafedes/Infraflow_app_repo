@@ -24,6 +24,10 @@ ALTER TABLE material_requests ADD COLUMN IF NOT EXISTS closed_note TEXT;
 -- ---------------------------------------------------------------------------
 -- 2. Disbursements (إذن صرف) + lines
 -- ---------------------------------------------------------------------------
+-- Composite FK needs a matching unique key (same pattern as permits in 043)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_material_requests_company_id
+    ON material_requests (company_id, id);
+
 CREATE TABLE material_disbursements (
     id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     company_id           uuid NOT NULL REFERENCES companies(id) ON DELETE RESTRICT,
@@ -38,6 +42,8 @@ CREATE TABLE material_disbursements (
     FOREIGN KEY (company_id, material_request_id) REFERENCES material_requests(company_id, id) ON DELETE CASCADE
 );
 CREATE INDEX idx_material_disbursements_req ON material_disbursements(material_request_id);
+CREATE UNIQUE INDEX uq_material_disbursements_company_id
+    ON material_disbursements (company_id, id);
 
 CREATE TABLE material_disbursement_lines (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
