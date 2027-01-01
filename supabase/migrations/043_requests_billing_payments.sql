@@ -374,22 +374,26 @@ BEGIN
     RETURNING id INTO v_movement_id;
 
     FOR v_idx IN 0 .. v_line_count - 1 LOOP
-        v_line_material_id := (p_lines->v_idx->>'material_id')::UUID;
-        v_line_quantity    := (p_lines->v_idx->>'quantity')::NUMERIC;
+        v_line_material_id := NULLIF(p_lines->v_idx->>'material_id', '')::UUID;
+        v_line_quantity    := NULLIF(p_lines->v_idx->>'quantity', '')::NUMERIC;
         v_line_notes       := NULLIF(p_lines->v_idx->>'notes', '');
+
+        IF v_line_material_id IS NULL THEN
+            RAISE EXCEPTION 'Line % has no material_id', v_idx + 1;
+        END IF;
+
+        IF v_line_quantity IS NULL OR v_line_quantity <= 0 THEN
+            RAISE EXCEPTION 'Line % has invalid quantity (must be > 0)', v_idx + 1;
+        END IF;
 
         IF NOT EXISTS (
             SELECT 1 FROM materials WHERE id = v_line_material_id AND company_id = v_company_id
         ) THEN
-            RAISE EXCEPTION 'Material does not belong to your company';
+            RAISE EXCEPTION 'Line % material does not belong to your company', v_idx + 1;
         END IF;
 
-        IF v_line_quantity IS NULL OR v_line_quantity <= 0 THEN
-            RAISE EXCEPTION 'Line quantity must be greater than zero';
-        END IF;
-
-        INSERT INTO material_movement_lines (movement_id, material_id, quantity, notes)
-        VALUES (v_movement_id, v_line_material_id, v_line_quantity, v_line_notes);
+        INSERT INTO material_movement_lines (movement_id, company_id, material_id, quantity, notes)
+        VALUES (v_movement_id, v_company_id, v_line_material_id, v_line_quantity, v_line_notes);
     END LOOP;
 
     RETURN v_movement_id;
