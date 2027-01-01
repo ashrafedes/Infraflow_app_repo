@@ -12,7 +12,7 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { parseClipboard, transformers, type ClipboardColumnSchema } from '@/lib/clipboard'
 import { formatNumber } from '@/lib/utils'
 import type { Column } from 'react-data-grid'
-import type { Material, MaterialCategory } from '@/types'
+import type { Material, MaterialCategory, Project } from '@/types'
 
 // ============================================================================
 // MaterialRow — extends Material with internal tracking flags
@@ -32,8 +32,10 @@ export function MaterialsPage() {
   const { t } = useTranslation('materials')
   const [rows, setRows] = useState<MaterialRow[]>([])
   const [categories, setCategories] = useState<MaterialCategory[]>([])
+  const [projects, setProjects] = useState<Project[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [fProject, setFProject] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
@@ -55,14 +57,27 @@ export function MaterialsPage() {
     [categories]
   )
 
+  // Project combobox items — empty = shared company material (all projects)
+  const projectItems: ComboboxItem[] = useMemo(
+    () => [{ id: '', label: t('materials:columns.allProjects') }, ...projects.map((p) => ({ id: p.id, label: p.name, code: p.code }))],
+    [projects, t]
+  )
+
+  const projectLabel = useCallback(
+    (id: string) => id ? (projects.find((p) => p.id === id)?.name ?? '') : t('materials:columns.allProjects'),
+    [projects, t]
+  )
+
   const fetchData = async () => {
     setLoading(true)
-    const [mat, cat] = await Promise.all([
-      supabase.from('materials').select('*, material_categories(name)').order('item_number').limit(1000),
+    const [mat, cat, prj] = await Promise.all([
+      supabase.from('materials').select('*, material_categories(name), projects(name, code)').order('item_number').limit(1000),
       supabase.from('material_categories').select('*').order('name').limit(100),
+      supabase.from('projects').select('id, code, name').eq('is_active', true).order('name').limit(500),
     ])
-    setRows(((mat.data ?? []) as (MaterialRow & { material_categories?: { name: string } | null })[]).map((m) => ({ ...m, category_name: m.material_categories?.name })))
+    setRows(((mat.data ?? []) as (MaterialRow & { material_categories?: { name: string } | null; projects?: { name: string } | null })[]).map((m) => ({ ...m, category_name: m.material_categories?.name, project_name: m.projects?.name })))
     setCategories((cat.data ?? []) as MaterialCategory[])
+    setProjects((prj.data ?? []) as Project[])
     setLoading(false)
   }
 
@@ -115,20 +130,22 @@ export function MaterialsPage() {
       uom: row.uom.trim(),
       unit_cost: row.unit_cost ?? null,
       is_active: row.is_active,
+      project_id: row.project_id || null,
     }
 
-    const toRow = (m: MaterialRow & { material_categories?: { name: string } | null }): MaterialRow => ({
+    const toRow = (m: MaterialRow & { material_categories?: { name: string } | null; projects?: { name: string } | null }): MaterialRow => ({
       ...m,
       category_name: m.material_categories?.name,
+      project_name: m.projects?.name,
     })
 
     if (row._isNew) {
-      const { data, error: err } = await supabase.from('materials').insert(payload).select('*, material_categories(name)').single()
+      const { data, error: err } = await supabase.from('materials').insert(payload).select('*, material_categories(name), projects(name, code)').single()
       if (err) { setError(err.message); return false }
       // Replace the temp row with the real one
       setRows((prev) => prev.map((r) => (r._tempId === row._tempId ? toRow(data as MaterialRow & { material_categories?: { name: string } | null }) : r)))
     } else {
-      const { data, error: err } = await supabase.from('materials').update(payload).eq('id', row.id).select('*, material_categories(name)').single()
+      const { data, error: err } = await supabase.from('materials').update(payload).eq('id', row.id).select('*, material_categories(name), projects(name, code)').single()
       if (err) { setError(err.message); return false }
       setRows((prev) => prev.map((r) => (r.id === row.id ? toRow(data as MaterialRow & { material_categories?: { name: string } | null }) : r)))
     }
@@ -173,6 +190,7 @@ export function MaterialsPage() {
       uom: '',
       unit_cost: null,
       is_active: true,
+      project_id: null,
       created_at: new Date().toISOString(),
       category_name: undefined,
       _isNew: true,
@@ -262,6 +280,7 @@ export function MaterialsPage() {
           uom: String(r.uom ?? ''),
           unit_cost: null,
           is_active: true,
+          project_id: null,
           created_at: new Date().toISOString(),
           _isNew: true,
           _dirty: true,
@@ -292,14 +311,17 @@ export function MaterialsPage() {
   // Filtered rows for display
   // ============================================================================
   const filteredRows = useMemo(() => {
-    if (!search.trim()) return rows
+    let list = rows
+    if (fProject === '__shared__') list = list.filter((r) => !r.project_id)
+    else if (fProject) list = list.filter((r) => r.project_id === fProject)
+    if (!search.trim()) return list
     const q = search.toLowerCase()
-    return rows.filter(
+    return list.filter(
       (r) =>
         r.item_number.toLowerCase().includes(q) ||
         r.short_description.toLowerCase().includes(q)
     )
-  }, [rows, search])
+  }, [rows, search, fProject])
 
   // ============================================================================
   // Column definitions
@@ -337,6 +359,13 @@ export function MaterialsPage() {
       width: 160,
       resizable: true,
       ...comboboxEditor<MaterialRow>(categoryItems, categoryLabel),
+    },
+    {
+      key: 'project_id',
+      name: t('materials:columns.project'),
+      width: 170,
+      resizable: true,
+      ...comboboxEditor<MaterialRow>(projectItems, projectLabel),
     },
     {
       key: 'uom',
@@ -418,6 +447,11 @@ export function MaterialsPage() {
           placeholder={t('materials:search')}
           className="input max-w-xs"
         />
+        <select value={fProject} onChange={(e) => setFProject(e.target.value)} className="input w-48">
+          <option value="">{t('materials:columns.project')}: {t('materials:allFilter')}</option>
+          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <option value="__shared__">{t('materials:columns.allProjects')}</option>
+        </select>
         <button onClick={handlePaste} className="btn btn-secondary" title={t('materials:buttons.paste')}>
           <ClipboardPaste className="h-4 w-4" /> {t('materials:buttons.paste')}
         </button>

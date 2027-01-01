@@ -16,7 +16,8 @@
     "status": "Status",
     "actions": "Actions",
     "item": "Item",
-    "qty": "Qty"
+    "qty": "Qty",
+    "project": "Project"
   },
   "empty": "No movements found",
   "detail": {
@@ -146,7 +147,8 @@
     "material": "Material",
     "newMaterial": "New Material",
     "scanWithCamera": "Scan barcode with camera",
-    "unitCost": "Unit Cost"
+    "unitCost": "Unit Cost",
+    "selectProject": "Select project..."
   },
   "stock": {
     "title": "Stock Balances",
@@ -159,5 +161,6 @@
     "balance": "Balance",
     "totalAll": "All warehouses",
     "empty": "No balances yet"
-  }
+  },
+  "allProjects": "All projects"
 }

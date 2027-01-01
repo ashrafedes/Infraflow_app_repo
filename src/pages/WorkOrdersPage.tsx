@@ -581,7 +581,7 @@ export function WorkOrdersPage() {
                   <div className="card p-6">
                     <BoqGrid
                       workOrderId={selectedWo.id}
-                      materials={materials}
+                      materials={materials.filter((m) => !m.project_id || m.project_id === selectedWo.project_id)}
                       onDirtyChange={setBoqDirty}
                     />
                   </div>

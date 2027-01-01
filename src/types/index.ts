@@ -106,9 +106,11 @@ export interface Material {
   uom: string
   unit_cost: number | null
   is_active: boolean
+  project_id: string | null
   created_at: string
   // Joined fields
   category_name?: string
+  project_name?: string
 }
 
 export interface Supplier {
@@ -243,6 +245,7 @@ export interface MaterialMovement {
   adjustment_type: AdjustmentType | null
   adjustment_reason: string | null
   notes: string | null
+  project_id: string | null
   created_at: string
   // Joined fields
   responsible_user_name?: string
@@ -357,6 +360,9 @@ export interface MovementDetail {
   is_reversal: boolean
   reversed_movement_id: string | null
   reversed_movement_number: string | null
+  project_id: string | null
+  project_code: string | null
+  project_name: string | null
 }
 
 export interface WOMaterialSummary {

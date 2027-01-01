@@ -13,7 +13,7 @@ import { parseClipboard, transformers, validators, type ClipboardColumnSchema } 
 import { Plus, Save, Trash2, ArrowLeft, ClipboardPaste, Copy, ScanLine, ListChecks } from 'lucide-react'
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal'
 import type { Column } from 'react-data-grid'
-import type { MovementType, Warehouse, WorkOrder, Supplier, Contractor, Material, MaterialMovement } from '@/types'
+import type { MovementType, Warehouse, WorkOrder, Supplier, Contractor, Material, MaterialMovement, Project } from '@/types'
 
 // ============================================================================
 // Types
@@ -71,6 +71,7 @@ export function NewMovementPage() {
   const [destWarehouseId, setDestWarehouseId] = useState('')
   const [destWorkOrderId, setDestWorkOrderId] = useState('')
   const [contractorId, setContractorId] = useState('')
+  const [projectId, setProjectId] = useState('')
 
   // Transfer sub-type
   const [transferSubType, setTransferSubType] = useState<'wh_to_wh' | 'wo_to_wo' | 'wo_to_contractor'>('wh_to_wh')
@@ -88,6 +89,7 @@ export function NewMovementPage() {
   const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [contractors, setContractors] = useState<Contractor[]>([])
   const [materials, setMaterials] = useState<Material[]>([])
+  const [projects, setProjects] = useState<Project[]>([])
   const [balances, setBalances] = useState<Record<string, number>>({})
 
   // Camera barcode scanner + quick-add material
@@ -150,12 +152,13 @@ export function NewMovementPage() {
   // Fetch reference data (also refetched on window focus — Gap fix)
   // ============================================================================
   const fetchRefData = useCallback(async () => {
-      const [wh, wo, sup, con, mat] = await Promise.all([
+      const [wh, wo, sup, con, mat, prj] = await Promise.all([
         supabase.from('warehouses').select('*').eq('is_active', true).order('name').limit(500),
         supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').in('status', OPEN_WO_STATUSES).order('work_order_number').limit(1000),
         supabase.from('suppliers').select('*').eq('is_active', true).order('name').limit(500),
         supabase.from('contractors').select('*').eq('is_active', true).order('name').limit(500),
         supabase.from('materials').select('*').eq('is_active', true).order('item_number').limit(1000),
+        supabase.from('projects').select('id, code, name').eq('is_active', true).order('name').limit(500),
       ])
       setWarehouses((wh.data ?? []) as unknown as Warehouse[])
       setWorkOrders(((wo.data ?? []) as (WorkOrder & {
@@ -171,6 +174,7 @@ export function NewMovementPage() {
         contractor_name: w.contractors?.name,
       })))
       setSuppliers((sup.data ?? []) as unknown as Supplier[])
+      setProjects((prj.data ?? []) as unknown as Project[])
       setContractors((con.data ?? []) as unknown as Contractor[])
       setMaterials((mat.data ?? []) as unknown as Material[])
       setLoading(false)
@@ -276,9 +280,31 @@ export function NewMovementPage() {
     () => contractors.map((c) => ({ id: c.id, label: c.name })),
     [contractors]
   )
+  const projectItems: ComboboxItem[] = useMemo(
+    () => projects.map((p) => ({ id: p.id, label: p.name, code: p.code })),
+    [projects]
+  )
+
+  // The movement's project: comes from the selected work order(s); for WO-less
+  // movements (a warehouse receipt) it is the explicitly picked project.
+  const contextProjectId = useMemo(
+    () =>
+      workOrders.find((w) => w.id === destWorkOrderId)?.project_id ??
+      workOrders.find((w) => w.id === sourceWorkOrderId)?.project_id ??
+      (projectId || null),
+    [workOrders, destWorkOrderId, sourceWorkOrderId, projectId]
+  )
+
+  // Each project owns its material items — a WO-linked movement can only draw
+  // that project's materials plus shared (unassigned) catalog items.
+  const scopedMaterials = useMemo(
+    () => (contextProjectId ? materials.filter((m) => !m.project_id || m.project_id === contextProjectId) : materials),
+    [materials, contextProjectId]
+  )
+
   const materialItems: ComboboxItem[] = useMemo(
-    () => materials.map((m) => ({ id: m.id, label: m.short_description, code: m.item_number, subLabel: m.uom })),
-    [materials]
+    () => scopedMaterials.map((m) => ({ id: m.id, label: m.short_description, code: m.item_number, subLabel: m.uom })),
+    [scopedMaterials]
   )
 
   // ============================================================================
@@ -508,7 +534,7 @@ export function NewMovementPage() {
   const handleBarcodeSubmit = useCallback(() => {
     const code = barcodeInput.trim()
     if (!code) return
-    const mat = materials.find(
+    const mat = scopedMaterials.find(
       (m) => m.item_number.toLowerCase() === code.toLowerCase() && m.is_active
     )
     if (!mat) {
@@ -541,7 +567,7 @@ export function NewMovementPage() {
       }
       return [...prev, newLine]
     })
-  }, [barcodeInput, materials, balances])
+  }, [barcodeInput, scopedMaterials, balances])
 
   // ============================================================================
   // Auto-add row on Tab/Enter from last completed line
@@ -876,6 +902,11 @@ export function NewMovementPage() {
       })
 
       if (rpcError) throw rpcError
+      // WO-linked movements get their project from the WO via trigger; for
+      // WO-less ones (warehouse receipts) persist the project picked on the form
+      if (data && contextProjectId) {
+        await supabase.from('material_movements').update({ project_id: contextProjectId }).eq('id', data)
+      }
       // Remember this context for next time (smart defaults)
       if (user) {
         try {
@@ -894,7 +925,7 @@ export function NewMovementPage() {
       setError(msg)
     }
     setSubmitting(false)
-  }, [lines, movementType, movementDate, notes, supplierId, sourceWarehouseId, sourceWorkOrderId, destWarehouseId, destWorkOrderId, contractorId, transferSubType, adjustmentType, adjustmentReason, balances, materials, navigate])
+  }, [lines, movementType, movementDate, notes, supplierId, sourceWarehouseId, sourceWorkOrderId, destWarehouseId, destWorkOrderId, contractorId, projectId, contextProjectId, transferSubType, adjustmentType, adjustmentReason, balances, materials, navigate])
 
   // ============================================================================
   // Derived context display
@@ -968,6 +999,10 @@ export function NewMovementPage() {
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.toWarehouse')}</label>
                 <SearchableCombobox items={warehouseItems} value={destWarehouseId} onChange={setDestWarehouseId} placeholder={t('movements:new.selectWarehouse')} />
+              </div>
+              <div>
+                <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.project')}</label>
+                <SearchableCombobox items={projectItems} value={projectId} onChange={setProjectId} placeholder={t('movements:new.selectProject')} />
               </div>
             </>
           )}

@@ -9,7 +9,9 @@
     "uom": "وحدة القياس",
     "isActive": "نشط",
     "longDescription": "الوصف التفصيلي",
-    "unitCost": "تكلفة الوحدة (ريال)"
+    "unitCost": "تكلفة الوحدة (ريال)",
+    "project": "المشروع",
+    "allProjects": "مشترك / كل المشاريع"
   },
   "buttons": {
     "addRow": "إضافة صف",
@@ -35,5 +37,6 @@
     "itemNumberRequired": "رقم الصنف مطلوب",
     "shortDescriptionRequired": "الوصف المختصر مطلوب",
     "uomRequired": "وحدة القياس مطلوبة"
-  }
+  },
+  "allFilter": "كل المواد"
 }

@@ -141,7 +141,7 @@ export function WorkOrderDetailPage() {
             <label className="label">{t('workOrders:boq.material')}</label>
             <select value={form.material_id} onChange={e => setForm({ ...form, material_id: e.target.value })} className="input" required>
               <option value="">{t('workOrders:boq.selectMaterial')}</option>
-              {materials.map(m => <option key={m.id} value={m.id}>{m.item_number} — {m.short_description}</option>)}
+              {materials.filter((m) => !m.project_id || m.project_id === wo?.project_id).map(m => <option key={m.id} value={m.id}>{m.item_number} — {m.short_description}</option>)}
             </select>
           </div>
           <div><label className="label">{t('workOrders:boq.plannedQuantity')}</label><input type="number" step="0.001" value={form.planned_quantity} onChange={e => setForm({ ...form, planned_quantity: e.target.value })} className="input" required /></div>
