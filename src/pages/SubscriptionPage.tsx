@@ -302,6 +302,8 @@ export function SubscriptionPage() {
                 .filter(pf => pf.plan_id === p.id && pf.is_enabled)
                 .map(pf => pf.feature_key)
             )
+            const includedFeatures = features.filter(f => planEnabledFeatures.has(f.feature_key))
+            const excludedFeatures = features.filter(f => !planEnabledFeatures.has(f.feature_key))
 
             return (
               <div
@@ -343,24 +345,30 @@ export function SubscriptionPage() {
                 <div className="border-t border-gray-100 pt-4 mb-4">
                   <p className="text-xs font-medium text-gray-700 mb-2">{t('subscription:features')}</p>
                   <div className="space-y-1.5">
-                    {features.map(f => {
-                      const isEnabled = planEnabledFeatures.has(f.feature_key)
-                      return (
-                        <div key={f.feature_key} className="flex items-center gap-2 text-xs">
-                          {isEnabled ? (
-                            <Check className="h-3.5 w-3.5 text-green-600" />
-                          ) : (
+                    {includedFeatures.map(f => (
+                      <div key={f.feature_key} className="flex items-center gap-2 text-xs">
+                        <Check className="h-3.5 w-3.5 text-green-600" />
+                        <span className="text-gray-700">
+                          {t(`subscription:featureNames.${f.feature_key}`, { defaultValue: f.feature_name })}
+                        </span>
+                        <span className={`badge ${f.category === 'core' ? 'badge-blue' : 'badge-gray'} text-xs`}>
+                          {t(`subscription:featureCategory.${f.category}`)}
+                        </span>
+                      </div>
+                    ))}
+                    {excludedFeatures.length > 0 && (
+                      <>
+                        <p className="text-xs font-medium text-gray-400 pt-2">{t('subscription:notIncluded')}</p>
+                        {excludedFeatures.map(f => (
+                          <div key={f.feature_key} className="flex items-center gap-2 text-xs">
                             <X className="h-3.5 w-3.5 text-gray-300" />
-                          )}
-                          <span className={isEnabled ? 'text-gray-700' : 'text-gray-400'}>
-                            {t(`subscription:featureNames.${f.feature_key}`, { defaultValue: f.feature_name })}
-                          </span>
-                          <span className={`badge ${f.category === 'core' ? 'badge-blue' : 'badge-gray'} text-xs`}>
-                            {t(`subscription:featureCategory.${f.category}`)}
-                          </span>
-                        </div>
-                      )
-                    })}
+                            <span className="text-gray-400">
+                              {t(`subscription:featureNames.${f.feature_key}`, { defaultValue: f.feature_name })}
+                            </span>
+                          </div>
+                        ))}
+                      </>
+                    )}
                   </div>
                 </div>
 

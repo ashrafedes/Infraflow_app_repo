@@ -31,6 +31,7 @@ interface WorkOrderRow extends WorkOrder {
 export function WorkOrdersPage() {
   const { t } = useTranslation('workOrders')
   const [rows, setRows] = useState<WorkOrderRow[]>([])
+  const [progressByWo, setProgressByWo] = useState<Map<string, number>>(new Map())
   const [projects, setProjects] = useState<Project[]>([])
   const [locations, setLocations] = useState<WorkLocation[]>([])
   const [contractors, setContractors] = useState<Contractor[]>([])
@@ -61,13 +62,27 @@ export function WorkOrdersPage() {
 
   const fetchData = async () => {
     setLoading(true)
-    const [wo, pr, wl, con, mat] = await Promise.all([
+    const [wo, pr, wl, con, mat, sum] = await Promise.all([
       supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').order('work_order_number').limit(1000),
       supabase.from('projects').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('work_locations').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('contractors').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('materials').select('*').eq('is_active', true).order('item_number').limit(1000),
+      supabase.from('v_wo_material_summary').select('work_order_id, boq_quantity, consumed_quantity').limit(10000),
     ])
+
+    const totals = new Map<string, { boq: number; consumed: number }>()
+    ;((sum.data ?? []) as { work_order_id: string; boq_quantity: number; consumed_quantity: number }[]).forEach((r) => {
+      const t = totals.get(r.work_order_id) ?? { boq: 0, consumed: 0 }
+      t.boq += Number(r.boq_quantity)
+      t.consumed += Number(r.consumed_quantity)
+      totals.set(r.work_order_id, t)
+    })
+    const progress = new Map<string, number>()
+    totals.forEach((v, id) => {
+      progress.set(id, v.boq > 0 ? Math.min(100, Math.max(0, Math.round((v.consumed / v.boq) * 100))) : 0)
+    })
+    setProgressByWo(progress)
 
     const flatRows = ((wo.data ?? []) as any[]).map((r) => ({
       ...r,
@@ -305,6 +320,15 @@ export function WorkOrdersPage() {
                       )}
                       <div className="text-xs text-gray-500 mt-0.5">{wo.project_name}</div>
                       <div className="text-xs text-gray-400">{wo.work_location_name}{wo.subclass ? ` · ${wo.subclass}` : ''}</div>
+                      <div className="mt-1.5 flex items-center gap-2">
+                        <div className="h-1.5 flex-1 rounded-full bg-gray-100 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-brand-500"
+                            style={{ width: `${progressByWo.get(wo.id) ?? 0}%` }}
+                          />
+                        </div>
+                        <span className="text-xs text-gray-500 w-8 text-right">{progressByWo.get(wo.id) ?? 0}%</span>
+                      </div>
                       {wo._dirty && <DirtyBadge dirty />}
                     </button>
                   </li>
@@ -324,6 +348,15 @@ export function WorkOrdersPage() {
                   <div>
                     <h2 className="text-xl font-semibold">{selectedWo.work_order_number}</h2>
                     <p className="text-sm text-gray-500">{selectedWo.project_name} — {selectedWo.work_location_name}</p>
+                    <div className="mt-2 flex items-center gap-2 max-w-xs">
+                      <div className="h-2 flex-1 rounded-full bg-gray-100 overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-brand-500"
+                          style={{ width: `${progressByWo.get(selectedWo.id) ?? 0}%` }}
+                        />
+                      </div>
+                      <span className="text-sm font-medium text-gray-700">{progressByWo.get(selectedWo.id) ?? 0}%</span>
+                    </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <button onClick={saveHeader} disabled={!isHeaderDirty} className="btn btn-primary btn-sm" title={t('workOrders:detail.saveHeaderTitle')}>

@@ -73,6 +73,7 @@
     "selectWarehouse": "Select warehouse...",
     "selectWorkOrder": "Select work order...",
     "selectContractor": "Select contractor...",
+    "selectSupplier": "Select supplier...",
     "selectMaterial": "Select material...",
     "emptyLines": "No lines yet. Add a material to start.",
     "materialRequired": "Material is required",

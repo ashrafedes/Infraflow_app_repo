@@ -22,13 +22,15 @@ export function ReportsPage() {
   const [conBalances, setConBalances] = useState<ContractorBalance[]>([])
   const [woSummary, setWoSummary] = useState<WOMaterialSummary[]>([])
   const [advMovements, setAdvMovements] = useState<MovementDetail[]>([])
+  const [costRows, setCostRows] = useState<{ warehouse_code: string; item_number: string; short_description: string; uom: string; balance: number; unit_cost: number; value: number }[]>([])
+  const [noCostItems, setNoCostItems] = useState(0)
 
   const hasExports = useFeature(FEATURES.EXPORTS)
-  const hasAdvancedReports =
-    useFeature(FEATURES.ADVANCED_REPORTS) ||
-    useFeature(FEATURES.TREND_ANALYSIS) ||
-    useFeature(FEATURES.COST_BREAKDOWN) ||
-    useFeature(FEATURES.FORECASTING)
+  const hasAdvReports = useFeature(FEATURES.ADVANCED_REPORTS)
+  const hasTrendAnalysis = useFeature(FEATURES.TREND_ANALYSIS)
+  const hasCostBreakdown = useFeature(FEATURES.COST_BREAKDOWN)
+  const hasForecasting = useFeature(FEATURES.FORECASTING)
+  const hasAdvancedReports = hasAdvReports || hasTrendAnalysis || hasCostBreakdown || hasForecasting
 
   useEffect(() => {
     async function fetchData() {
@@ -46,12 +48,34 @@ export function ReportsPage() {
         const { data } = await supabase.from('v_wo_material_summary').select('*').order('work_order_number').limit(1000)
         setWoSummary((data ?? []) as unknown as WOMaterialSummary[])
       } else if (tab === 'advanced') {
-        const { data } = await supabase
-          .from('v_movement_details')
-          .select('*')
-          .order('movement_date', { ascending: false })
-          .limit(5000)
-        setAdvMovements((data ?? []) as unknown as MovementDetail[])
+        const [mv, bal, costs] = await Promise.all([
+          supabase
+            .from('v_movement_details')
+            .select('*')
+            .order('movement_date', { ascending: false })
+            .limit(5000),
+          supabase.from('v_warehouse_balance').select('*').limit(5000),
+          supabase.from('materials').select('id, unit_cost').not('unit_cost', 'is', null),
+        ])
+        setAdvMovements((mv.data ?? []) as unknown as MovementDetail[])
+        const costByMaterial = new Map(((costs.data ?? []) as { id: string; unit_cost: number }[]).map((m) => [m.id, m.unit_cost]))
+        const rows: typeof costRows = []
+        let missing = 0
+        ;((bal.data ?? []) as unknown as (WarehouseBalance & { material_id: string })[]).forEach((b) => {
+          const cost = costByMaterial.get(b.material_id)
+          if (cost == null) { missing++; return }
+          rows.push({
+            warehouse_code: b.warehouse_code ?? '',
+            item_number: b.item_number ?? '',
+            short_description: b.short_description ?? '',
+            uom: b.uom ?? '',
+            balance: b.current_balance,
+            unit_cost: cost,
+            value: b.current_balance * cost,
+          })
+        })
+        setCostRows(rows.sort((a, b) => b.value - a.value))
+        setNoCostItems(missing)
       }
       setLoading(false)
     }
@@ -158,7 +182,7 @@ export function ReportsPage() {
   // ============================================================================
   // Advanced analytics computations
   // ============================================================================
-  const { trend, topMaterials, forecast } = useMemo(() => {
+  const { trend, forecast } = useMemo(() => {
     if (tab !== 'advanced' || advMovements.length === 0) {
       return { trend: [], topMaterials: [], forecast: [] }
     }
@@ -301,9 +325,10 @@ export function ReportsPage() {
           {tab === 'advanced' && (
             <AdvancedReportsPanel
               trend={trend}
-              topMaterials={topMaterials}
               forecast={forecast}
               maxTrendValue={maxTrendValue}
+              costRows={costRows}
+              noCostItems={noCostItems}
             />
           )}
         </div>
@@ -368,9 +393,10 @@ export function ReportsPage() {
           {tab === 'advanced' && (
             <AdvancedReportsPanel
               trend={trend}
-              topMaterials={topMaterials}
               forecast={forecast}
               maxTrendValue={maxTrendValue}
+              costRows={costRows}
+              noCostItems={noCostItems}
             />
           )}
         </div>
@@ -385,12 +411,13 @@ export function ReportsPage() {
 // ============================================================================
 interface AdvancedReportsPanelProps {
   trend: { month: string; receipt: number; issue: number; usage: number; transfer: number; returnQty: number; adjustment: number }[]
-  topMaterials: { item_number: string; short_description: string; uom: string; total: number }[]
   forecast: { item_number: string; short_description: string; uom: string; average: number }[]
   maxTrendValue: number
+  costRows: { warehouse_code: string; item_number: string; short_description: string; uom: string; balance: number; unit_cost: number; value: number }[]
+  noCostItems: number
 }
 
-function AdvancedReportsPanel({ trend, topMaterials, forecast, maxTrendValue }: AdvancedReportsPanelProps) {
+function AdvancedReportsPanel({ trend, forecast, maxTrendValue, costRows, noCostItems }: AdvancedReportsPanelProps) {
   const { t } = useTranslation('reports')
   const typeColors: Record<string, string> = {
     receipt: 'bg-green-500',
@@ -457,35 +484,49 @@ function AdvancedReportsPanel({ trend, topMaterials, forecast, maxTrendValue }: 
         )}
       </section>
 
-      {/* Cost Breakdown (quantity proxy) */}
+      {/* Cost Breakdown — stock value = balance x unit cost */}
       <section className="card p-5">
         <div className="flex items-center gap-2 mb-4">
           <DollarSign className="h-5 w-5 text-brand-600" />
           <h3 className="font-semibold">{t('reports:advanced.costTitle')}</h3>
         </div>
-        {topMaterials.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('reports:advanced.noData')}</p>
+        {costRows.length === 0 ? (
+          <p className="text-sm text-gray-500">{t('reports:advanced.noCostData')}</p>
         ) : (
           <table className="table w-full text-sm">
             <thead>
               <tr>
+                <th>{t('reports:columns.warehouse')}</th>
                 <th>{t('reports:columns.itemNumber')}</th>
                 <th>{t('reports:columns.description')}</th>
-                <th className="text-right">{t('reports:advanced.issuedUsed')}</th>
+                <th className="text-right">{t('reports:columns.balance')}</th>
+                <th className="text-right">{t('reports:advanced.unitCost')}</th>
+                <th className="text-right">{t('reports:advanced.stockValue')}</th>
               </tr>
             </thead>
             <tbody>
-              {topMaterials.map((m) => (
-                <tr key={m.item_number}>
-                  <td className="font-medium">{m.item_number}</td>
-                  <td className="text-gray-600">{m.short_description}</td>
-                  <td className="text-right">{formatNumber(m.total)} {m.uom}</td>
+              {costRows.map((r, i) => (
+                <tr key={`${r.warehouse_code}-${r.item_number}-${i}`}>
+                  <td>{r.warehouse_code}</td>
+                  <td className="font-medium">{r.item_number}</td>
+                  <td className="text-gray-600">{r.short_description}</td>
+                  <td className="text-right">{formatNumber(r.balance)} {r.uom}</td>
+                  <td className="text-right">{formatNumber(r.unit_cost)}</td>
+                  <td className="text-right font-medium">{formatNumber(r.value)}</td>
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan={5} className="text-right font-semibold">{t('reports:advanced.totalValue')}</td>
+                <td className="text-right font-semibold">{formatNumber(costRows.reduce((a, r) => a + r.value, 0))} {t('reports:advanced.sar')}</td>
+              </tr>
+            </tfoot>
           </table>
         )}
-        <p className="mt-3 text-xs text-gray-400">{t('reports:advanced.costNote')}</p>
+        {noCostItems > 0 && (
+          <p className="mt-3 text-xs text-gray-400">{t('reports:advanced.noCostSet', { count: noCostItems })}</p>
+        )}
       </section>
 
       {/* Forecasting */}

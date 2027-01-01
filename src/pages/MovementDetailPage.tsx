@@ -131,14 +131,14 @@ export function MovementDetailPage() {
           <h3 className="text-sm font-semibold text-gray-500 mb-3">{t('movements:detail.source')}</h3>
           {m.supplier_name && <p>{m.supplier_code} — {m.supplier_name}</p>}
           {m.source_warehouse_name && <p>{m.source_warehouse_code} — {m.source_warehouse_name}</p>}
-          {m.source_work_order_number && <p>{t('movements:detail.wo')}: {m.source_work_order_number} {m.source_site_code && `(${m.source_site_code})`}</p>}
+          {m.source_work_order_number && <p>{m.source_work_order_number} {m.source_site_code && `(${m.source_site_code})`}</p>}
           {m.contractor_name && <p>{t('movements:detail.contractor')}: {m.contractor_name}</p>}
           {!m.supplier_name && !m.source_warehouse_name && !m.source_work_order_number && !m.contractor_name && <p className="text-gray-400">—</p>}
         </div>
         <div className="card p-5">
           <h3 className="text-sm font-semibold text-gray-500 mb-3">{t('movements:detail.destination')}</h3>
           {m.destination_warehouse_name && <p>{m.destination_warehouse_code} — {m.destination_warehouse_name}</p>}
-          {m.destination_work_order_number && <p>{t('movements:detail.wo')}: {m.destination_work_order_number} {m.destination_site_code && `(${m.destination_site_code})`}</p>}
+          {m.destination_work_order_number && <p>{m.destination_work_order_number} {m.destination_site_code && `(${m.destination_site_code})`}</p>}
           {m.contractor_name && <p>{t('movements:detail.contractor')}: {m.contractor_name}</p>}
           {m.movement_type === 'USAGE' && <p className="text-gray-500 italic">{t('movements:detail.consumed')}</p>}
           {!m.destination_warehouse_name && !m.destination_work_order_number && !m.contractor_name && m.movement_type !== 'USAGE' && <p className="text-gray-400">—</p>}

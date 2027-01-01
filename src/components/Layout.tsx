@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '@/contexts/AuthContext'
 import { useLanguage } from '@/contexts/LanguageContext'
 import { cn } from '@/lib/utils'
+import logoUrl from '@/assets/logo.png'
 import {
   LayoutDashboard, FolderKanban, MapPin, Warehouse, Package,
   Truck, HardHat, ClipboardList, ArrowLeftRight, FileBarChart,
   Users, LogOut, Building2, CreditCard, Settings,
-  ScrollText, FileUp, Languages,
+  ScrollText, FileUp, Languages, FileBadge,
 } from 'lucide-react'
 
 interface NavItem {
@@ -38,6 +39,7 @@ const companyNavGroups: NavGroup[] = [
     items: [
       { to: '/projects', labelKey: 'layout:nav.projects', icon: FolderKanban, adminOnly: true },
       { to: '/work-locations', labelKey: 'layout:nav.workLocations', icon: MapPin, adminOnly: true },
+      { to: '/permits', labelKey: 'layout:nav.permits', icon: FileBadge },
     ],
   },
   {
@@ -102,7 +104,7 @@ export function Layout({ children }: { children: ReactNode }) {
           {/* Logo */}
           <Link to="/" className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-white">
-              <img src="/logo.png" alt="InfraFlow" className="h-full w-full object-contain" />
+              <img src={logoUrl} alt="InfraFlow" className="h-full w-full object-contain" />
             </div>
             <span className="text-lg font-bold text-gray-900">InfraFlow</span>
           </Link>

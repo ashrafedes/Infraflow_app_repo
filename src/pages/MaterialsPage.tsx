@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, Alert, DirtyBadge, ConfirmDialog, Modal } from '@/components/ui'
 import { Plus, Save, ClipboardPaste, Trash2 } from 'lucide-react'
-import { Datasheet, comboboxEditor, textCellEditor, checkboxCell, readOnlyCell } from '@/components/grid/Datasheet'
+import { Datasheet, comboboxEditor, textCellEditor, checkboxCell, readOnlyCell, numberEditor } from '@/components/grid/Datasheet'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import type { ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { parseClipboard, transformers, type ClipboardColumnSchema } from '@/lib/clipboard'
+import { formatNumber } from '@/lib/utils'
 import type { Column } from 'react-data-grid'
 import type { Material, MaterialCategory } from '@/types'
 
@@ -53,10 +54,10 @@ export function MaterialsPage() {
   const fetchData = async () => {
     setLoading(true)
     const [mat, cat] = await Promise.all([
-      supabase.from('materials').select('*, material_categories!inner(name)').order('item_number').limit(1000),
+      supabase.from('materials').select('*, material_categories(name)').order('item_number').limit(1000),
       supabase.from('material_categories').select('*').order('name').limit(100),
     ])
-    setRows((mat.data ?? []) as MaterialRow[])
+    setRows(((mat.data ?? []) as (MaterialRow & { material_categories?: { name: string } | null })[]).map((m) => ({ ...m, category_name: m.material_categories?.name })))
     setCategories((cat.data ?? []) as MaterialCategory[])
     setLoading(false)
   }
@@ -108,18 +109,24 @@ export function MaterialsPage() {
       long_description: row.long_description?.trim() || null,
       category_id: row.category_id || null,
       uom: row.uom.trim(),
+      unit_cost: row.unit_cost ?? null,
       is_active: row.is_active,
     }
 
+    const toRow = (m: MaterialRow & { material_categories?: { name: string } | null }): MaterialRow => ({
+      ...m,
+      category_name: m.material_categories?.name,
+    })
+
     if (row._isNew) {
-      const { data, error: err } = await supabase.from('materials').insert(payload).select('*, material_categories!inner(name)').single()
+      const { data, error: err } = await supabase.from('materials').insert(payload).select('*, material_categories(name)').single()
       if (err) { setError(err.message); return false }
       // Replace the temp row with the real one
-      setRows((prev) => prev.map((r) => (r._tempId === row._tempId ? (data as MaterialRow) : r)))
+      setRows((prev) => prev.map((r) => (r._tempId === row._tempId ? toRow(data as MaterialRow & { material_categories?: { name: string } | null }) : r)))
     } else {
-      const { data, error: err } = await supabase.from('materials').update(payload).eq('id', row.id).select('*, material_categories!inner(name)').single()
+      const { data, error: err } = await supabase.from('materials').update(payload).eq('id', row.id).select('*, material_categories(name)').single()
       if (err) { setError(err.message); return false }
-      setRows((prev) => prev.map((r) => (r.id === row.id ? { ...(data as MaterialRow) } : r)))
+      setRows((prev) => prev.map((r) => (r.id === row.id ? toRow(data as MaterialRow & { material_categories?: { name: string } | null }) : r)))
     }
     return true
   }, [])
@@ -155,6 +162,7 @@ export function MaterialsPage() {
       long_description: null,
       category_id: null,
       uom: '',
+      unit_cost: null,
       is_active: true,
       created_at: new Date().toISOString(),
       category_name: undefined,
@@ -243,6 +251,7 @@ export function MaterialsPage() {
           long_description: (r.long_description as string) ?? null,
           category_id: null,
           uom: String(r.uom ?? ''),
+          unit_cost: null,
           is_active: true,
           created_at: new Date().toISOString(),
           _isNew: true,
@@ -326,6 +335,14 @@ export function MaterialsPage() {
       width: 80,
       editable: true,
       renderEditCell: textCellEditor<MaterialRow>(),
+    },
+    {
+      key: 'unit_cost',
+      name: t('materials:columns.unitCost'),
+      width: 110,
+      editable: true,
+      renderEditCell: numberEditor<MaterialRow>({ min: 0, step: '0.01' }),
+      renderCell: readOnlyCell<MaterialRow>((v) => formatNumber(Number(v))),
     },
     {
       key: 'is_active',
@@ -416,6 +433,7 @@ export function MaterialsPage() {
           fields={[
             { key: 'category_name', label: t('materials:columns.category'), badge: true },
             { key: 'uom', label: t('materials:columns.uom') },
+            { key: 'unit_cost', label: t('materials:columns.unitCost') },
             { key: 'is_active', label: t('materials:columns.isActive'), format: (v) => (v ? t('common:labels.yes') : t('common:labels.no')) },
           ]}
           emptyMessage={t('materials:empty')}

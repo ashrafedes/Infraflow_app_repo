@@ -95,7 +95,18 @@ export function NewMovementPage() {
         supabase.from('materials').select('*').eq('is_active', true).order('item_number').limit(1000),
       ])
       setWarehouses((wh.data ?? []) as unknown as Warehouse[])
-      setWorkOrders((wo.data ?? []) as unknown as WorkOrder[])
+      setWorkOrders(((wo.data ?? []) as (WorkOrder & {
+        projects?: { name: string; code: string } | null
+        work_locations?: { name: string; code: string } | null
+        contractors?: { name: string } | null
+      })[]).map((w) => ({
+        ...w,
+        project_name: w.projects?.name,
+        project_code: w.projects?.code,
+        work_location_name: w.work_locations?.name,
+        work_location_code: w.work_locations?.code,
+        contractor_name: w.contractors?.name,
+      })))
       setSuppliers((sup.data ?? []) as unknown as Supplier[])
       setContractors((con.data ?? []) as unknown as Contractor[])
       setMaterials((mat.data ?? []) as unknown as Material[])
@@ -757,7 +768,7 @@ export function NewMovementPage() {
             <>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.supplier')}</label>
-                <SearchableCombobox items={supplierItems} value={supplierId} onChange={setSupplierId} placeholder={t('movements:new.selectContractor')} />
+                <SearchableCombobox items={supplierItems} value={supplierId} onChange={setSupplierId} placeholder={t('movements:new.selectSupplier')} />
               </div>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.toWarehouse')}</label>

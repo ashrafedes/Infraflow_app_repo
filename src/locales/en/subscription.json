@@ -87,5 +87,6 @@
     "trend_analysis": "Analyze movement trends over time with visual charts",
     "cost_breakdown": "Detailed cost breakdown by project, work order, and material",
     "forecasting": "Forecast future material needs based on historical usage patterns"
-  }
+  },
+  "notIncluded": "Not included (higher plan)"
 }

@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, Alert, DirtyBadge, ConfirmDialog } from '@/components/ui'
 import { Plus, Save, Trash2 } from 'lucide-react'
-import { Datasheet, textCellEditor, checkboxCell } from '@/components/grid/Datasheet'
+import { Datasheet, textCellEditor, checkboxCell, comboboxEditor, readOnlyCell } from '@/components/grid/Datasheet'
+import type { ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import type { Column } from 'react-data-grid'
@@ -59,7 +60,16 @@ export function ProjectsPage() {
     if (!row.code?.trim()) { setError(t('common:validation.codeRequired')); return false }
     if (!row.name?.trim()) { setError(t('common:validation.nameRequired')); return false }
 
-    const payload = { code: row.code.trim(), name: row.name.trim(), is_active: row.is_active }
+    const payload = {
+      code: row.code.trim(),
+      name: row.name.trim(),
+      client: row.client?.trim() || null,
+      start_date: row.start_date || null,
+      end_date: row.end_date || null,
+      status: row.status || 'active',
+      description: row.description?.trim() || null,
+      is_active: row.is_active,
+    }
 
     if (row._isNew) {
       const { data, error: err } = await supabase.from('projects').insert(payload).select('*').single()
@@ -95,6 +105,11 @@ export function ProjectsPage() {
       company_id: '',
       code: '',
       name: '',
+      client: null,
+      start_date: null,
+      end_date: null,
+      status: 'active',
+      description: null,
       is_active: true,
       created_at: new Date().toISOString(),
       _isNew: true,
@@ -142,9 +157,26 @@ export function ProjectsPage() {
     )
   }, [rows, search])
 
+  const statusItems: ComboboxItem[] = useMemo(() => [
+    { id: 'planned', label: t('masterData:projects.status.planned') },
+    { id: 'active', label: t('masterData:projects.status.active') },
+    { id: 'on_hold', label: t('masterData:projects.status.onHold') },
+    { id: 'completed', label: t('masterData:projects.status.completed') },
+  ], [t])
+
+  const statusLabel = useCallback(
+    (id: string) => statusItems.find((s) => s.id === id)?.label ?? id,
+    [statusItems]
+  )
+
   const columns: readonly Column<ProjectRow>[] = useMemo(() => [
-    { key: 'code', name: t('common:labels.code'), width: 140, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>(), cellClass: 'font-medium' },
-    { key: 'name', name: t('common:labels.name'), width: 300, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
+    { key: 'code', name: t('common:labels.code'), width: 110, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>(), cellClass: 'font-medium' },
+    { key: 'name', name: t('common:labels.name'), width: 220, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
+    { key: 'client', name: t('masterData:projects.columns.client'), width: 160, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
+    { key: 'status', name: t('masterData:projects.columns.status'), width: 130, resizable: true, ...comboboxEditor<ProjectRow>(statusItems, statusLabel) },
+    { key: 'start_date', name: t('masterData:projects.columns.startDate'), width: 120, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
+    { key: 'end_date', name: t('masterData:projects.columns.endDate'), width: 120, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>() },
+    { key: 'description', name: t('masterData:projects.columns.description'), width: 220, resizable: true, editable: true, renderEditCell: textCellEditor<ProjectRow>(), renderCell: readOnlyCell<ProjectRow>() },
     { key: 'is_active', name: t('common:labels.isActive'), width: 70, renderCell: checkboxCell<ProjectRow>() },
     {
       key: '_actions', name: '', width: 50, sortable: false, resizable: false,
@@ -158,7 +190,7 @@ export function ProjectsPage() {
         </button>
       ),
     },
-  ], [t])
+  ], [t, statusItems, statusLabel])
 
   if (loading) return <LoadingSpinner />
 
@@ -199,6 +231,8 @@ export function ProjectsPage() {
           titleKey="code"
           subtitleKey="name"
           fields={[
+            { key: 'client', label: t('masterData:projects.columns.client') },
+            { key: 'status', label: t('masterData:projects.columns.status'), format: (v) => statusLabel(String(v ?? '')) },
             { key: 'is_active', label: t('common:labels.isActive'), format: (v) => (v ? t('common:labels.yes') : t('common:labels.no')) },
           ]}
           emptyMessage={t('masterData:projects.empty')}

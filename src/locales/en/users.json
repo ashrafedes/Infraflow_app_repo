@@ -22,8 +22,10 @@
     "creating": "Creating...",
     "createUser": "Create User",
     "success": "User created. Password setup email sent to {{email}}.",
-    "initialPassword": "Initial Password",
-    "passwordPlaceholder": "Enter temporary password"
+    "tempPasswordTitle": "User Created",
+    "tempPasswordNote": "A password setup email was sent to {{email}}. Share this temporary password with the user — it is shown only once.",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "drawer": {
     "userDetails": "User Details",

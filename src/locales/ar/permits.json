@@ -1,0 +1,49 @@
+{
+  "title": "التصاريح",
+  "subtitle": "تصاريح المشاريع وموافقات الجهات — تتم متابعة الانتهاء تلقائياً",
+  "search": "بحث في التصاريح...",
+  "allProjects": "كل المشاريع",
+  "allStatuses": "كل الحالات",
+  "status": {
+    "valid": "ساري",
+    "expiring": "قرب الانتهاء",
+    "expired": "منتهي"
+  },
+  "types": {
+    "excavation": "حفر",
+    "municipality": "بلدي",
+    "coordination": "تنسيق",
+    "other": "أخرى"
+  },
+  "fields": {
+    "project": "المشروع",
+    "workOrder": "أمر العمل",
+    "noWorkOrder": "بدون أمر عمل",
+    "type": "نوع التصريح",
+    "authority": "الجهة المصدرة",
+    "authorityPlaceholder": "مثال: وزارة النقل، البلدية",
+    "permitNumber": "رقم التصريح",
+    "issueDate": "تاريخ الإصدار",
+    "expiryDate": "تاريخ الانتهاء",
+    "status": "الحالة"
+  },
+  "create": {
+    "title": "تصريح جديد",
+    "selectProject": "اختر المشروع..."
+  },
+  "detail": {
+    "saveSuccess": "تم حفظ {{count}} تصريح",
+    "expiresIn": "ينتهي خلال {{days}} يوم",
+    "expiredDays": "منتهي منذ {{days}} يوم",
+    "delete": "حذف التصريح",
+    "deleteConfirm": "حذف هذا التصريح؟ ستبقى المرفقات لكن لا يمكن استعادة السجل."
+  },
+  "empty": {
+    "noPermits": "لا توجد تصاريح بعد",
+    "selectOrCreate": "اختر تصريحاً أو أنشئ واحداً جديداً"
+  },
+  "errors": {
+    "projectRequired": "المشروع مطلوب",
+    "numberRequired": "رقم التصريح مطلوب"
+  }
+}

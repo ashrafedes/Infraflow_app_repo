@@ -6,12 +6,23 @@
     "columns": {
       "code": "Code",
       "name": "Name",
-      "isActive": "Active"
+      "isActive": "Active",
+      "client": "Client",
+      "status": "Status",
+      "startDate": "Start Date",
+      "endDate": "End Date",
+      "description": "Description"
     },
     "empty": "No projects found. Press Ctrl+N or click Add Row to start.",
     "deleteTitle": "Delete Project",
     "deleteMessage": "Are you sure you want to delete this project?",
-    "saved": "{{count}} project(s) saved"
+    "saved": "{{count}} project(s) saved",
+    "status": {
+      "planned": "Planned",
+      "active": "Active",
+      "onHold": "On Hold",
+      "completed": "Completed"
+    }
   },
   "workLocations": {
     "title": "Work Locations",

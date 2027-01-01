@@ -264,10 +264,17 @@ export function numberEditor<R>(opts?: { min?: number; step?: string }) {
 }
 
 // ----------------------------------------------------------------------------
-// TextCellEditor — wraps react-data-grid's textEditor with autoFocus
+// TextCellEditor — wraps react-data-grid's textEditor; null/undefined values are
+// normalized to '' so the input never receives value={null} (uncontrolled→controlled warnings)
 // ----------------------------------------------------------------------------
 export function textCellEditor<R>() {
-  return textEditor as (props: RenderEditCellProps<R>) => ReactNode
+  const editorFn = textEditor as (props: RenderEditCellProps<R>) => ReactNode
+  function editor(props: RenderEditCellProps<R>): ReactNode {
+    const row = props.row as Record<string, unknown>
+    if (row[props.column.key] != null) return editorFn(props)
+    return editorFn({ ...props, row: { ...props.row, [props.column.key]: '' } as R })
+  }
+  return editor
 }
 
 // ----------------------------------------------------------------------------

@@ -16,7 +16,8 @@
     "subscriptions": "الاشتراكات",
     "plansFeatures": "الباقات والميزات",
     "auditLog": "سجل التدقيق",
-    "upgradeRequests": "طلبات الترقية"
+    "upgradeRequests": "طلبات الترقية",
+    "permits": "التصاريح"
   },
   "user": {
     "superAdmin": "مدير النظام",

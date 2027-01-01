@@ -17,6 +17,7 @@ import { MovementsPage } from '@/pages/MovementsPage'
 import { NewMovementPage } from '@/pages/NewMovementPage'
 import { MovementDetailPage } from '@/pages/MovementDetailPage'
 import { ReportsPage } from '@/pages/ReportsPage'
+import { PermitsPage } from '@/pages/PermitsPage'
 import { UsersPage } from '@/pages/UsersPage'
 import { SuperAdminDashboard } from '@/pages/SuperAdminDashboard'
 import { SuperAdminCompanies } from '@/pages/SuperAdminCompanies'
@@ -70,6 +71,7 @@ function ProtectedRoutes() {
           <Route path="/" element={<Dashboard />} />
           <Route path="/projects" element={<ProjectsPage />} />
           <Route path="/work-locations" element={<WorkLocationsPage />} />
+          <Route path="/permits" element={<PermitsPage />} />
           <Route path="/warehouses" element={<WarehousesPage />} />
           <Route path="/materials" element={<MaterialsPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />

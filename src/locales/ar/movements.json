@@ -73,6 +73,7 @@
     "selectWarehouse": "اختر المخزن...",
     "selectWorkOrder": "اختر أمر العمل...",
     "selectContractor": "اختر المقاول...",
+    "selectSupplier": "اختر المورد...",
     "selectMaterial": "اختر المادة...",
     "emptyLines": "لا توجد بنود بعد. أضف مادة للبدء.",
     "materialRequired": "المادة مطلوبة",

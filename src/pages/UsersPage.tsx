@@ -76,7 +76,9 @@ export function UsersPage() {
   // Create User modal (controlled — calls Edge Function)
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [creating, setCreating] = useState(false)
-  const [createForm, setCreateForm] = useState({ full_name: '', email: '', role: 'warehouse_man' as UserRole, password: '' })
+  const [createForm, setCreateForm] = useState({ full_name: '', email: '', role: 'warehouse_man' as UserRole })
+  const [createdCreds, setCreatedCreds] = useState<{ email: string; password: string } | null>(null)
+  const [copied, setCopied] = useState(false)
 
   // SideDrawer for user detail + scope management
   const [drawerUser, setDrawerUser] = useState<UserProfile | null>(null)
@@ -146,20 +148,28 @@ export function UsersPage() {
   }, [])
 
   // ============================================================================
-  // Create User (RPC — admin sets initial password)
+  // Create User (RPC — generates a temporary password + sends setup email)
   // ============================================================================
+  const generateTempPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+    const bytes = new Uint8Array(12)
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes, (b) => chars[b % chars.length]).join('')
+  }
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
     setSuccess(null)
     setCreating(true)
 
+    const tempPassword = generateTempPassword()
     try {
       const { data, error: rpcError } = await supabase.rpc('create_company_user', {
         p_email: createForm.email,
         p_full_name: createForm.full_name,
         p_role: createForm.role,
-        p_password: createForm.password,
+        p_password: tempPassword,
       })
 
       if (rpcError) throw new Error(rpcError.message)
@@ -167,9 +177,18 @@ export function UsersPage() {
       const result = data as { success: boolean; user_id: string; error: string | null }
       if (!result.success) throw new Error(result.error || 'Failed to create user')
 
+      // Best-effort: send a password-setup email (Supabase recovery link)
+      try {
+        await supabase.auth.resetPasswordForEmail(createForm.email)
+      } catch {
+        // email delivery not configured — admin can still share the temp password
+      }
+
       setSuccess(t('users:create.success', { email: createForm.email }))
       setCreateModalOpen(false)
-      setCreateForm({ full_name: '', email: '', role: 'warehouse_man', password: '' })
+      setCreatedCreds({ email: createForm.email, password: tempPassword })
+      setCopied(false)
+      setCreateForm({ full_name: '', email: '', role: 'warehouse_man' })
       fetchData()
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to create user'
@@ -408,13 +427,9 @@ export function UsersPage() {
               {Object.entries(roleLabels).map(([key]) => <option key={key} value={key}>{t(`common:roles.${key}`)}</option>)}
             </select>
           </div>
-          <div>
-            <label className="label">{t('users:create.initialPassword')}</label>
-            <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} className="input" required minLength={8} placeholder={t('users:create.passwordPlaceholder')} />
-            <p className="text-xs text-gray-500 mt-1">
-              {t('users:create.passwordHint')}
-            </p>
-          </div>
+          <p className="text-xs text-gray-500">
+            {t('users:create.passwordHint')}
+          </p>
           {error && <Alert type="error" message={error} />}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => setCreateModalOpen(false)} className="btn btn-secondary">{t('common:buttons.cancel')}</button>
@@ -423,6 +438,37 @@ export function UsersPage() {
             </button>
           </div>
         </form>
+      </Modal>
+
+      {/* Temporary password — shown once after user creation */}
+      <Modal open={!!createdCreds} onClose={() => setCreatedCreds(null)} title={t('users:create.tempPasswordTitle')}>
+        {createdCreds && (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600">{t('users:create.tempPasswordNote', { email: createdCreds.email })}</p>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 rounded bg-gray-100 px-3 py-2 font-mono text-sm select-all">{createdCreds.password}</code>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(createdCreds.password)
+                    setCopied(true)
+                  } catch {
+                    setCopied(false)
+                  }
+                }}
+              >
+                {copied ? t('users:create.copied') : t('users:create.copy')}
+              </button>
+            </div>
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setCreatedCreds(null)} className="btn btn-primary">
+                {t('common:buttons.close')}
+              </button>
+            </div>
+          </div>
+        )}
       </Modal>
 
       {/* User Detail + Scope SideDrawer */}

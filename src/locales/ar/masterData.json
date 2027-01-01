@@ -6,12 +6,23 @@
     "columns": {
       "code": "الرمز",
       "name": "الاسم",
-      "isActive": "نشط"
+      "isActive": "نشط",
+      "client": "العميل",
+      "status": "الحالة",
+      "startDate": "تاريخ البدء",
+      "endDate": "تاريخ الانتهاء",
+      "description": "الوصف"
     },
     "empty": "لا توجد مشاريع. اضغط Ctrl+N أو إضافة صف للبدء.",
     "deleteTitle": "حذف المشروع",
     "deleteMessage": "هل أنت متأكد من حذف هذا المشروع؟",
-    "saved": "تم حفظ {{count}} مشروع"
+    "saved": "تم حفظ {{count}} مشروع",
+    "status": {
+      "planned": "مخطط",
+      "active": "نشط",
+      "onHold": "معلق",
+      "completed": "مكتمل"
+    }
   },
   "workLocations": {
     "title": "مواقع العمل",

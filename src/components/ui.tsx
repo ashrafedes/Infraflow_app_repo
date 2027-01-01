@@ -287,6 +287,15 @@ export function SideDrawer({
   title?: string
   width?: 'md' | 'lg' | 'xl'
 }) {
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, onClose])
+
   if (!open) return null
 
   const widthClass = {
@@ -296,7 +305,7 @@ export function SideDrawer({
   }[width]
 
   return (
-    <div className="fixed inset-0 z-40 flex justify-end" onClick={onClose}>
+    <div className="fixed inset-x-0 bottom-0 top-14 z-40 flex justify-end" onClick={onClose}>
       <div className="absolute inset-0 bg-black/30" />
       <div
         className={cn(

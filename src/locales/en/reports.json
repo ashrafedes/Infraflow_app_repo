@@ -52,7 +52,13 @@
     "avgMonthlyUsage": "Avg. Monthly Usage",
     "noData": "No movement data available for analysis.",
     "costNote": "Cost values will be shown here once unit cost data is added to materials.",
-    "forecastNote": "Forecast based on average monthly usage over the last 3 months."
+    "forecastNote": "Forecast based on average monthly usage over the last 3 months.",
+    "unitCost": "Unit Cost",
+    "stockValue": "Stock Value",
+    "totalValue": "Total Value",
+    "sar": "SAR",
+    "noCostData": "No materials have a unit cost set.",
+    "noCostSet": "{{count}} item(s) excluded — no unit cost set."
   },
   "exportTooltip": "Export to CSV"
 }

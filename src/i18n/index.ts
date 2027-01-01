@@ -15,6 +15,7 @@ import enReports from '@/locales/en/reports.json'
 import enUsers from '@/locales/en/users.json'
 import enSubscription from '@/locales/en/subscription.json'
 import enSuperAdmin from '@/locales/en/superAdmin.json'
+import enPermits from '@/locales/en/permits.json'
 
 import arCommon from '@/locales/ar/common.json'
 import arAuth from '@/locales/ar/auth.json'
@@ -28,6 +29,7 @@ import arReports from '@/locales/ar/reports.json'
 import arUsers from '@/locales/ar/users.json'
 import arSubscription from '@/locales/ar/subscription.json'
 import arSuperAdmin from '@/locales/ar/superAdmin.json'
+import arPermits from '@/locales/ar/permits.json'
 
 export const LANGUAGES = ['en', 'ar'] as const
 export type Language = (typeof LANGUAGES)[number]
@@ -52,6 +54,7 @@ i18n
         users: enUsers,
         subscription: enSubscription,
         superAdmin: enSuperAdmin,
+        permits: enPermits,
       },
       ar: {
         common: arCommon,
@@ -66,6 +69,7 @@ i18n
         users: arUsers,
         subscription: arSubscription,
         superAdmin: arSuperAdmin,
+        permits: arPermits,
       },
     },
     fallbackLng: DEFAULT_LANGUAGE,

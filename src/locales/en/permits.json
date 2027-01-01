@@ -1,0 +1,49 @@
+{
+  "title": "Permits",
+  "subtitle": "Project permits and authority approvals — expiry is tracked automatically",
+  "search": "Search permits...",
+  "allProjects": "All projects",
+  "allStatuses": "All statuses",
+  "status": {
+    "valid": "Valid",
+    "expiring": "Expiring",
+    "expired": "Expired"
+  },
+  "types": {
+    "excavation": "Excavation",
+    "municipality": "Municipality",
+    "coordination": "Coordination",
+    "other": "Other"
+  },
+  "fields": {
+    "project": "Project",
+    "workOrder": "Work Order",
+    "noWorkOrder": "No work order",
+    "type": "Permit Type",
+    "authority": "Authority",
+    "authorityPlaceholder": "e.g., Ministry of Transport, Municipality",
+    "permitNumber": "Permit Number",
+    "issueDate": "Issue Date",
+    "expiryDate": "Expiry Date",
+    "status": "Status"
+  },
+  "create": {
+    "title": "New Permit",
+    "selectProject": "Select project..."
+  },
+  "detail": {
+    "saveSuccess": "{{count}} permit(s) saved",
+    "expiresIn": "Expires in {{days}} days",
+    "expiredDays": "Expired {{days}} days ago",
+    "delete": "Delete Permit",
+    "deleteConfirm": "Delete this permit? Its attachments will remain but the record cannot be recovered."
+  },
+  "empty": {
+    "noPermits": "No permits yet",
+    "selectOrCreate": "Select a permit or create a new one"
+  },
+  "errors": {
+    "projectRequired": "Project is required",
+    "numberRequired": "Permit number is required"
+  }
+}

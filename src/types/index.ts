@@ -46,11 +46,18 @@ export interface UserScopeAssignment {
   created_at: string
 }
 
+export type ProjectStatus = 'planned' | 'active' | 'on_hold' | 'completed'
+
 export interface Project {
   id: string
   company_id: string
   code: string
   name: string
+  client: string | null
+  start_date: string | null
+  end_date: string | null
+  status: ProjectStatus
+  description: string | null
   is_active: boolean
   created_at: string
 }
@@ -93,6 +100,7 @@ export interface Material {
   long_description: string | null
   category_id: string | null
   uom: string
+  unit_cost: number | null
   is_active: boolean
   created_at: string
   // Joined fields
@@ -419,10 +427,37 @@ export interface SubscriptionUpgradeRequest {
 }
 
 // ============================================================================
+// Permit Types
+// ============================================================================
+
+export type PermitType = 'excavation' | 'municipality' | 'coordination' | 'other'
+
+/** Computed from expiry_date — not stored. */
+export type PermitStatus = 'valid' | 'expiring' | 'expired'
+
+export interface Permit {
+  id: string
+  company_id: string
+  project_id: string
+  work_order_id: string | null
+  permit_type: PermitType
+  authority: string
+  permit_number: string
+  issue_date: string | null
+  expiry_date: string | null
+  is_active: boolean
+  created_at: string
+  // joined fields
+  project_name?: string
+  project_code?: string
+  work_order_number?: string
+}
+
+// ============================================================================
 // Attachment Types
 // ============================================================================
 
-export type AttachmentEntityType = 'work_order' | 'movement'
+export type AttachmentEntityType = 'work_order' | 'movement' | 'permit'
 
 export interface Attachment {
   id: string

@@ -11,7 +11,8 @@
     "recentMovements": "Recent Movements",
     "warehouseStock": "Warehouse Stock Levels",
     "advancedAnalytics": "Advanced Analytics",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "permitsExpiring": "Permits Expiring (30 days)"
   },
   "columns": {
     "number": "Number",
@@ -23,7 +24,8 @@
   },
   "empty": {
     "noMovements": "No movements yet",
-    "noStock": "No stock data yet"
+    "noStock": "No stock data yet",
+    "noExpiringPermits": "No permits expiring within 30 days."
   },
   "quickActions": {
     "newMovement": "New Movement",
@@ -40,8 +42,21 @@
     "active": "active",
     "items": "items",
     "enableStockValue": "Enable to see stock value by warehouse",
-    "enableUtilization": "Enable to see utilization breakdown",
     "enableReorder": "Enable to see reorder recommendations",
-    "lockedMessage": "Advanced dashboard charts (trends, cost analysis, utilization graphs) require a higher plan"
+    "lockedMessage": "Advanced dashboard charts (trends, cost analysis, utilization graphs) require a higher plan",
+    "sar": "SAR",
+    "noCostSet": "{{count}} item(s) without cost set",
+    "allPriced": "All items priced",
+    "acrossWos": "avg across {{count}} work order(s)",
+    "noBoqYet": "No BOQ lines yet — progress appears once consumption starts"
+  },
+  "permits": {
+    "expiresIn": "expires in {{days}}d",
+    "expiredDays": "expired {{days}}d ago",
+    "status": {
+      "valid": "Valid",
+      "expiring": "Expiring",
+      "expired": "Expired"
+    }
   }
 }

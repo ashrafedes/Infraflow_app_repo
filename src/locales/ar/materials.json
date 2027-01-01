@@ -8,7 +8,8 @@
     "category": "الفئة",
     "uom": "وحدة القياس",
     "isActive": "نشط",
-    "longDescription": "الوصف التفصيلي"
+    "longDescription": "الوصف التفصيلي",
+    "unitCost": "تكلفة الوحدة (ريال)"
   },
   "buttons": {
     "addRow": "إضافة صف",

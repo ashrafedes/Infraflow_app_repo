@@ -16,7 +16,8 @@
     "subscriptions": "Subscriptions",
     "plansFeatures": "Plans & Features",
     "auditLog": "Audit Log",
-    "upgradeRequests": "Upgrade Requests"
+    "upgradeRequests": "Upgrade Requests",
+    "permits": "Permits"
   },
   "user": {
     "superAdmin": "Super Admin",
