@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, Alert, DirtyBadge } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Plus, Save, Trash2, Search } from 'lucide-react'
+import { useAuth } from '@/contexts/AuthContext'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { cn, formatDate } from '@/lib/utils'
 import type { Permit, PermitType, PermitStatus, Project, WorkOrder } from '@/types'
@@ -47,6 +48,8 @@ const emptyCreateForm = {
 
 export function PermitsPage() {
   const { t } = useTranslation('permits')
+  const { profile } = useAuth()
+  const isCompanyAdmin = profile?.role === 'company_admin'
   const [rows, setRows] = useState<PermitRow[]>([])
   const [projects, setProjects] = useState<Project[]>([])
   const [workOrders, setWorkOrders] = useState<WorkOrder[]>([])
@@ -211,7 +214,7 @@ export function PermitsPage() {
       <PageHeader
         title={t('permits:title')}
         subtitle={t('permits:subtitle')}
-        action={<button onClick={() => setCreateModalOpen(true)} className="btn btn-primary"><Plus className="h-4 w-4" /> {t('permits:create.title')}</button>}
+        action={isCompanyAdmin && <button onClick={() => setCreateModalOpen(true)} className="btn btn-primary"><Plus className="h-4 w-4" /> {t('permits:create.title')}</button>}
       />
 
       {error && <div className="mb-4"><Alert type="error" message={error} /></div>}
@@ -294,18 +297,20 @@ export function PermitsPage() {
                       <p className="text-xs text-gray-400 mt-0.5">{expiryHint(selectedPermit.expiry_date)}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <button onClick={saveChanges} disabled={!isDirty} className="btn btn-primary btn-sm">
-                      <Save className="h-4 w-4" /> {t('common:buttons.save')}
-                    </button>
-                    <button
-                      onClick={() => setDeleteId(selectedPermit.id)}
-                      className="btn btn-secondary btn-sm text-red-600"
-                      title={t('permits:detail.delete')}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                  {isCompanyAdmin && (
+                    <div className="flex items-center gap-2">
+                      <button onClick={saveChanges} disabled={!isDirty} className="btn btn-primary btn-sm">
+                        <Save className="h-4 w-4" /> {t('common:buttons.save')}
+                      </button>
+                      <button
+                        onClick={() => setDeleteId(selectedPermit.id)}
+                        className="btn btn-secondary btn-sm text-red-600"
+                        title={t('permits:detail.delete')}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
@@ -315,6 +320,7 @@ export function PermitsPage() {
                       type="text"
                       value={selectedPermit.permit_number}
                       onChange={(e) => handleFieldChange('permit_number', e.target.value)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                     />
                   </div>
@@ -323,6 +329,7 @@ export function PermitsPage() {
                     <select
                       value={selectedPermit.permit_type}
                       onChange={(e) => handleFieldChange('permit_type', e.target.value as PermitType)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                     >
                       {PERMIT_TYPES.map((type) => <option key={type} value={type}>{t(`permits:types.${type}`)}</option>)}
@@ -333,6 +340,7 @@ export function PermitsPage() {
                     <select
                       value={selectedPermit.project_id}
                       onChange={(e) => handleFieldChange('project_id', e.target.value)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                     >
                       {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -343,6 +351,7 @@ export function PermitsPage() {
                     <select
                       value={selectedPermit.work_order_id ?? ''}
                       onChange={(e) => handleFieldChange('work_order_id', e.target.value || null)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                     >
                       <option value="">{t('permits:fields.noWorkOrder')}</option>
@@ -355,6 +364,7 @@ export function PermitsPage() {
                       type="text"
                       value={selectedPermit.authority}
                       onChange={(e) => handleFieldChange('authority', e.target.value)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                       placeholder={t('permits:fields.authorityPlaceholder')}
                     />
@@ -365,6 +375,7 @@ export function PermitsPage() {
                       type="date"
                       value={selectedPermit.issue_date ?? ''}
                       onChange={(e) => handleFieldChange('issue_date', e.target.value || null)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                     />
                   </div>
@@ -374,6 +385,7 @@ export function PermitsPage() {
                       type="date"
                       value={selectedPermit.expiry_date ?? ''}
                       onChange={(e) => handleFieldChange('expiry_date', e.target.value || null)}
+                      disabled={!isCompanyAdmin}
                       className="input"
                     />
                   </div>

@@ -289,6 +289,9 @@ export interface MovementDetail {
   uom: string
   quantity: number
   line_notes: string | null
+  is_reversal: boolean
+  reversed_movement_id: string | null
+  reversed_movement_number: string | null
 }
 
 export interface WOMaterialSummary {
@@ -473,3 +476,77 @@ export interface Attachment {
   // Joined fields
   uploader_name?: string
 }
+
+// ============================================================================
+// Phase 4 — Project Control & Daily Progress
+// ============================================================================
+
+export interface Activity {
+  id: string
+  company_id: string
+  project_id: string
+  code: string
+  name_en: string
+  name_ar: string
+  uom: string
+  target_qty: number
+  sequence: number
+  is_active: boolean
+  created_at: string
+}
+
+export interface ActivityProgress {
+  company_id: string
+  project_id: string
+  activity_id: string
+  code: string
+  name_en: string
+  name_ar: string
+  uom: string
+  target_qty: number
+  sequence: number
+  done_qty: number
+  progress_pct: number
+}
+
+export interface Milestone {
+  id: string
+  company_id: string
+  project_id: string
+  name: string
+  planned_date: string | null
+  actual_date: string | null
+  weight: number | null
+  created_at: string
+}
+
+export interface ProgressEntry {
+  id: string
+  company_id: string
+  entry_date: string
+  project_id: string
+  work_order_id: string | null
+  activity_id: string
+  link_code: string | null
+  qty_done: number
+  contractor_id: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+  // joined fields
+  project_name?: string
+  activity_name?: string
+  activity_uom?: string
+  work_order_number?: string
+  contractor_name?: string
+  created_by_name?: string
+}
+
+export interface ProjectCosts {
+  company_id: string
+  project_id: string
+  consumed_cost: number
+  boq_value: number
+}
+
+export type ProjectProgressStatus = 'on_track' | 'at_risk' | 'behind' | 'unknown'

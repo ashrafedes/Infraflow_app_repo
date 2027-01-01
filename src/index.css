@@ -156,3 +156,36 @@ html[dir="rtl"] .combobox-portal {
   direction: rtl;
 }
 
+/* ============================================================================
+   Print styles — clean report output
+   ========================================================================== */
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    min-height: auto !important;
+  }
+  .card {
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .print-block table {
+    width: 100%;
+    font-size: 11px;
+    border-collapse: collapse;
+  }
+  .print-block th,
+  .print-block td {
+    border: 1px solid #d1d5db;
+    padding: 4px 8px;
+    text-align: start;
+  }
+  .print-block thead th {
+    background-color: #f3f4f6;
+  }
+}
+

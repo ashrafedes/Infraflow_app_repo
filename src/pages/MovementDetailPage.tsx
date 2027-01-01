@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, EmptyState, ConfirmDialog, Alert } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Trash2, Undo2 } from 'lucide-react'
 import { formatDate, formatNumber, formatDateTime } from '@/lib/utils'
 import { useAuth } from '@/contexts/AuthContext'
 import type { MovementDetail } from '@/types'
@@ -30,16 +30,22 @@ export function MovementDetailPage() {
     movement_date: string
     movement_type: string
     created_at: string
+    is_reversal: boolean
+    reversed_movement_id: string | null
+    reversed_movement_number?: string | null
   } | null>(null)
+  const [reversedBy, setReversedBy] = useState<{ id: string; movement_number: string } | null>(null)
   const [loading, setLoading] = useState(true)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [reverseOpen, setReverseOpen] = useState(false)
+  const [reversing, setReversing] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     async function fetchData() {
       if (!id) return
-      const [linesRes, movRes] = await Promise.all([
+      const [linesRes, movRes, reversedByRes] = await Promise.all([
         supabase
           .from('v_movement_details')
           .select('*')
@@ -48,12 +54,18 @@ export function MovementDetailPage() {
           .limit(1000),
         supabase
           .from('material_movements')
-          .select('movement_number, movement_date, movement_type, created_at')
+          .select('movement_number, movement_date, movement_type, created_at, is_reversal, reversed_movement_id')
           .eq('id', id)
           .single(),
+        supabase
+          .from('material_movements')
+          .select('id, movement_number')
+          .eq('reversed_movement_id', id)
+          .maybeSingle(),
       ])
       setLines((linesRes.data ?? []) as MovementDetail[])
       setMovementHeader(movRes.data as typeof movementHeader)
+      setReversedBy(reversedByRes.data as typeof reversedBy)
       setLoading(false)
     }
     fetchData()
@@ -79,6 +91,17 @@ export function MovementDetailPage() {
     navigate('/movements')
   }
 
+  const handleReverse = async () => {
+    if (!id) return
+    setReversing(true)
+    setError(null)
+    const { data, error: rpcErr } = await supabase.rpc('reverse_movement', { p_movement_id: id })
+    if (rpcErr) { setError(rpcErr.message); setReversing(false); return }
+    setReversing(false)
+    setReverseOpen(false)
+    navigate(`/movements/${data}`)
+  }
+
   if (loading) return <LoadingSpinner />
   if (!movementHeader) return <EmptyState message={t('movements:detail.notFound')} />
 
@@ -95,16 +118,45 @@ export function MovementDetailPage() {
         title={m.movement_number}
         subtitle={`${t(`common:movementTypes.${m.movement_type}`)} — ${formatDate(m.movement_date)}`}
         action={isCompanyAdmin && (
-          <button
-            onClick={() => setDeleteOpen(true)}
-            className="btn btn-danger"
-          >
-            <Trash2 className="h-4 w-4" /> {t('movements:detail.delete')}
-          </button>
+          <div className="flex gap-2">
+            {!m.is_reversal && !reversedBy && (
+              <button
+                onClick={() => setReverseOpen(true)}
+                className="btn btn-secondary"
+              >
+                <Undo2 className="h-4 w-4" /> {t('movements:detail.reverse')}
+              </button>
+            )}
+            {!reversedBy && (
+              <button
+                onClick={() => setDeleteOpen(true)}
+                className="btn btn-danger"
+              >
+                <Trash2 className="h-4 w-4" /> {t('movements:detail.delete')}
+              </button>
+            )}
+          </div>
         )}
       />
 
       {error && <Alert type="error" message={error} />}
+
+      {m.is_reversal && m.reversed_movement_number && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {t('movements:detail.reversalOf')}{' '}
+          <Link to={`/movements/${m.reversed_movement_id}`} className="font-medium underline">
+            {m.reversed_movement_number}
+          </Link>
+        </div>
+      )}
+      {reversedBy && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          {t('movements:detail.reversedBy')}{' '}
+          <Link to={`/movements/${reversedBy.id}`} className="font-medium underline">
+            {reversedBy.movement_number}
+          </Link>
+        </div>
+      )}
 
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="card p-4">
@@ -193,6 +245,16 @@ export function MovementDetailPage() {
           message={t('movements:detail.deleteConfirm', { number: m.movement_number })}
           confirmLabel={deleting ? t('movements:detail.deleting') : t('movements:detail.delete')}
           danger
+        />
+      )}
+      {isCompanyAdmin && (
+        <ConfirmDialog
+          open={reverseOpen}
+          onClose={() => setReverseOpen(false)}
+          onConfirm={handleReverse}
+          title={t('movements:detail.reverseTitle')}
+          message={t('movements:detail.reverseConfirm', { number: m.movement_number })}
+          confirmLabel={reversing ? t('movements:detail.reversing') : t('movements:detail.reverse')}
         />
       )}
     </div>

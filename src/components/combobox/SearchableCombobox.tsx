@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, Search } from 'lucide-react'
+import { ChevronDown, Search, Plus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 // ============================================================================
@@ -39,6 +39,9 @@ export interface SearchableComboboxProps {
   className?: string
   // When used inside react-data-grid, these help stop event propagation
   onCloseEditor?: () => void
+  // Quick-create: shows a "+ label" footer row in the dropdown; receives the current query
+  onCreateNew?: (query: string) => void
+  createNewLabel?: string
 }
 
 export function SearchableCombobox({
@@ -50,6 +53,8 @@ export function SearchableCombobox({
   disabled = false,
   className,
   onCloseEditor,
+  onCreateNew,
+  createNewLabel,
 }: SearchableComboboxProps) {
   const { t } = useTranslation()
   const ph = placeholder ?? t('common:buttons.search')
@@ -150,6 +155,11 @@ export function SearchableCombobox({
       e.stopPropagation()
       if (filtered[highlightIdx]) {
         selectItem(filtered[highlightIdx].id)
+      } else if (onCreateNew && highlightIdx === filtered.length) {
+        onCreateNew(query)
+        setOpen(false)
+        setQuery('')
+        onCloseEditor?.()
       }
     } else if (e.key === 'Escape') {
       e.preventDefault()
@@ -160,7 +170,7 @@ export function SearchableCombobox({
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
       e.stopPropagation()
-      setHighlightIdx((prev) => Math.min(prev + 1, filtered.length - 1))
+      setHighlightIdx((prev) => Math.min(prev + 1, filtered.length - 1 + (onCreateNew ? 1 : 0)))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       e.stopPropagation()
@@ -207,9 +217,10 @@ export function SearchableCombobox({
           style={dropdownStyle}
           className="max-h-64 overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg"
         >
-          {filtered.length === 0 ? (
+          {filtered.length === 0 && !onCreateNew && (
             <div className="px-3 py-4 text-center text-sm text-gray-400">{t('common:messages.noResults')}</div>
-          ) : (
+          )}
+          {filtered.length > 0 && (
             filtered.map((item, idx) => (
               <div
                 key={item.id}
@@ -230,6 +241,27 @@ export function SearchableCombobox({
                 {item.subLabel && <div className="text-xs text-gray-400 mt-0.5">{item.subLabel}</div>}
               </div>
             ))
+          )}
+          {onCreateNew && (
+            <div
+              onMouseDown={(e) => {
+                e.preventDefault()
+                onCreateNew(query)
+                setOpen(false)
+                setQuery('')
+                onCloseEditor?.()
+              }}
+              onMouseEnter={() => setHighlightIdx(filtered.length)}
+              className={cn(
+                'cursor-pointer border-t border-gray-100 px-3 py-2 text-sm font-medium',
+                highlightIdx === filtered.length ? 'bg-brand-50 text-brand-700' : 'text-brand-600 hover:bg-gray-50'
+              )}
+            >
+              <div className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                <span>{createNewLabel ?? t('common:buttons.createNew')}{query.trim() ? ` "${query.trim()}"` : ''}</span>
+              </div>
+            </div>
           )}
         </div>,
         document.body

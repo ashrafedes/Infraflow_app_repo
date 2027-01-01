@@ -9,7 +9,7 @@ import {
   LayoutDashboard, FolderKanban, MapPin, Warehouse, Package,
   Truck, HardHat, ClipboardList, ArrowLeftRight, FileBarChart,
   Users, LogOut, Building2, CreditCard, Settings,
-  ScrollText, FileUp, Languages, FileBadge,
+  ScrollText, FileUp, Languages, FileBadge, Gauge, CalendarCheck, ShieldCheck,
 } from 'lucide-react'
 
 interface NavItem {
@@ -32,6 +32,7 @@ const companyNavGroups: NavGroup[] = [
       { to: '/work-orders', labelKey: 'layout:nav.workOrders', icon: ClipboardList },
       { to: '/movements', labelKey: 'layout:nav.movements', icon: ArrowLeftRight },
       { to: '/reports', labelKey: 'layout:nav.reports', icon: FileBarChart },
+      { to: '/project-control', labelKey: 'layout:nav.projectControl', icon: Gauge },
     ],
   },
   {
@@ -39,6 +40,7 @@ const companyNavGroups: NavGroup[] = [
     items: [
       { to: '/projects', labelKey: 'layout:nav.projects', icon: FolderKanban, adminOnly: true },
       { to: '/work-locations', labelKey: 'layout:nav.workLocations', icon: MapPin, adminOnly: true },
+      { to: '/daily-progress', labelKey: 'layout:nav.dailyProgress', icon: CalendarCheck },
       { to: '/permits', labelKey: 'layout:nav.permits', icon: FileBadge },
     ],
   },
@@ -54,6 +56,7 @@ const companyNavGroups: NavGroup[] = [
   {
     labelKey: 'layout:sections.administration',
     items: [
+      { to: '/company-admin', labelKey: 'layout:nav.adminConsole', icon: ShieldCheck, adminOnly: true },
       { to: '/users', labelKey: 'layout:nav.users', icon: Users, adminOnly: true },
       { to: '/subscription', labelKey: 'layout:nav.subscription', icon: CreditCard },
     ],

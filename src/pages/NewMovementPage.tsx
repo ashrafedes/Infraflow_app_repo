@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
-import { LoadingSpinner, Alert, DirtyBadge } from '@/components/ui'
+import { LoadingSpinner, Alert, DirtyBadge, Modal } from '@/components/ui'
 import { SearchableCombobox, type ComboboxItem } from '@/components/combobox/SearchableCombobox'
 import { Datasheet, comboboxEditor, numberEditor, textCellEditor, readOnlyCell } from '@/components/grid/Datasheet'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -82,11 +82,20 @@ export function NewMovementPage() {
   const [materials, setMaterials] = useState<Material[]>([])
   const [balances, setBalances] = useState<Record<string, number>>({})
 
+  // Quick-create modal for supplier/contractor
+  const [quickCreate, setQuickCreate] = useState<{
+    kind: 'supplier' | 'contractor'
+    open: boolean
+    name: string
+    code: string
+    saving: boolean
+    error: string | null
+  }>({ kind: 'supplier', open: false, name: '', code: '', saving: false, error: null })
+
   // ============================================================================
-  // Fetch reference data
+  // Fetch reference data (also refetched on window focus — Gap fix)
   // ============================================================================
-  useEffect(() => {
-    async function fetchRefData() {
+  const fetchRefData = useCallback(async () => {
       const [wh, wo, sup, con, mat] = await Promise.all([
         supabase.from('warehouses').select('*').eq('is_active', true).order('name').limit(500),
         supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').eq('status', 'active').order('work_order_number').limit(1000),
@@ -111,9 +120,14 @@ export function NewMovementPage() {
       setContractors((con.data ?? []) as unknown as Contractor[])
       setMaterials((mat.data ?? []) as unknown as Material[])
       setLoading(false)
-    }
-    fetchRefData()
   }, [])
+
+  useEffect(() => {
+    fetchRefData()
+    const onFocus = () => fetchRefData()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [fetchRefData])
 
   // ============================================================================
   // Combobox items
@@ -588,6 +602,52 @@ export function NewMovementPage() {
   ], [materialItems, materialLabel, balances, lines.length, duplicateLine, removeLine])
 
   // ============================================================================
+  // Quick-create supplier / contractor from inside the form
+  // ============================================================================
+  const openQuickCreate = (kind: 'supplier' | 'contractor', query: string) => {
+    setQuickCreate({
+      kind,
+      open: true,
+      name: query.trim(),
+      code: kind === 'supplier' ? `SUP-${String(suppliers.length + 1).padStart(3, '0')}` : '',
+      saving: false,
+      error: null,
+    })
+  }
+
+  const handleQuickCreateSave = async () => {
+    if (!quickCreate.name.trim()) {
+      setQuickCreate((q) => ({ ...q, error: t('common:validation.nameRequired') }))
+      return
+    }
+    if (quickCreate.kind === 'supplier' && !quickCreate.code.trim()) {
+      setQuickCreate((q) => ({ ...q, error: t('common:validation.codeRequired') }))
+      return
+    }
+    setQuickCreate((q) => ({ ...q, saving: true, error: null }))
+    if (quickCreate.kind === 'supplier') {
+      const { data, error: err } = await supabase
+        .from('suppliers')
+        .insert({ code: quickCreate.code.trim(), name: quickCreate.name.trim(), is_active: true })
+        .select('id')
+        .single()
+      if (err) { setQuickCreate((q) => ({ ...q, saving: false, error: err.message })); return }
+      setSupplierId(data.id)
+      await fetchRefData()
+    } else {
+      const { data, error: err } = await supabase
+        .from('contractors')
+        .insert({ name: quickCreate.name.trim(), is_active: true })
+        .select('id')
+        .single()
+      if (err) { setQuickCreate((q) => ({ ...q, saving: false, error: err.message })); return }
+      setContractorId(data.id)
+      await fetchRefData()
+    }
+    setQuickCreate((q) => ({ ...q, open: false, saving: false }))
+  }
+
+  // ============================================================================
   // Reset contextual fields when type changes
   // ============================================================================
   const handleTypeChange = (type: MovementType) => {
@@ -768,7 +828,7 @@ export function NewMovementPage() {
             <>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.supplier')}</label>
-                <SearchableCombobox items={supplierItems} value={supplierId} onChange={setSupplierId} placeholder={t('movements:new.selectSupplier')} />
+                <SearchableCombobox items={supplierItems} value={supplierId} onChange={setSupplierId} placeholder={t('movements:new.selectSupplier')} onCreateNew={(q) => openQuickCreate('supplier', q)} createNewLabel={t('movements:new.newSupplier')} />
               </div>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.toWarehouse')}</label>
@@ -842,7 +902,7 @@ export function NewMovementPage() {
                   </div>
                   <div>
                     <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.contractor')}</label>
-                    <SearchableCombobox items={contractorItems} value={contractorId} onChange={setContractorId} placeholder={t('movements:new.selectContractor')} />
+                    <SearchableCombobox items={contractorItems} value={contractorId} onChange={setContractorId} placeholder={t('movements:new.selectContractor')} onCreateNew={(q) => openQuickCreate('contractor', q)} createNewLabel={t('movements:new.newContractor')} />
                   </div>
                 </>
               )}
@@ -857,7 +917,7 @@ export function NewMovementPage() {
               </div>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.orFromContractor')}</label>
-                <SearchableCombobox items={contractorItems} value={contractorId} onChange={(id) => { setContractorId(id); if (id) setSourceWorkOrderId('') }} placeholder={t('movements:new.selectContractor')} />
+                <SearchableCombobox items={contractorItems} value={contractorId} onChange={(id) => { setContractorId(id); if (id) setSourceWorkOrderId('') }} placeholder={t('movements:new.selectContractor')} onCreateNew={(q) => openQuickCreate('contractor', q)} createNewLabel={t('movements:new.newContractor')} />
               </div>
               <div>
                 <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('movements:new.toWarehouse')}</label>
@@ -986,6 +1046,53 @@ export function NewMovementPage() {
           </div>
         </div>
       )}
+
+      {/* Quick-create supplier / contractor */}
+      <Modal
+        open={quickCreate.open}
+        onClose={() => setQuickCreate((q) => ({ ...q, open: false }))}
+        title={quickCreate.kind === 'supplier' ? t('movements:new.newSupplier') : t('movements:new.newContractor')}
+        size="sm"
+      >
+        <div className="space-y-4">
+          {quickCreate.error && <Alert type="error" message={quickCreate.error} />}
+          {quickCreate.kind === 'supplier' && (
+            <div>
+              <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('common:labels.code')}</label>
+              <input
+                className="input"
+                value={quickCreate.code}
+                onChange={(e) => setQuickCreate((q) => ({ ...q, code: e.target.value }))}
+              />
+            </div>
+          )}
+          <div>
+            <label className="mb-0.5 block text-xs font-medium text-gray-500">{t('common:labels.name')}</label>
+            <input
+              className="input"
+              autoFocus
+              value={quickCreate.name}
+              onChange={(e) => setQuickCreate((q) => ({ ...q, name: e.target.value }))}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleQuickCreateSave() } }}
+            />
+          </div>
+          <div className="flex justify-end gap-3">
+            <button
+              onClick={() => setQuickCreate((q) => ({ ...q, open: false }))}
+              className="btn btn-secondary"
+            >
+              {t('common:buttons.cancel')}
+            </button>
+            <button
+              onClick={handleQuickCreateSave}
+              disabled={quickCreate.saving}
+              className="btn btn-primary"
+            >
+              {quickCreate.saving ? t('common:buttons.creating') : t('common:buttons.create')}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

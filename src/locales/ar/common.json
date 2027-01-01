@@ -25,7 +25,9 @@
     "manageScopes": "إدارة النطاقات",
     "scopes": "النطاقات",
     "audit": "تدقيق",
-    "loadMore": "تحميل المزيد"
+    "loadMore": "تحميل المزيد",
+    "createNew": "إنشاء جديد",
+    "print": "طباعة"
   },
   "labels": {
     "name": "الاسم",
@@ -59,7 +61,8 @@
     "no": "لا",
     "none": "لا شيء",
     "selectPlaceholder": "اختر...",
-    "noContractor": "لا يوجد مقاول"
+    "noContractor": "لا يوجد مقاول",
+    "sar": "ر.س"
   },
   "status": {
     "active": "نشط",

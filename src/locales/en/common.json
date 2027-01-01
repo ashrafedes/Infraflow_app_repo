@@ -25,7 +25,9 @@
     "manageScopes": "Manage Scopes",
     "scopes": "Scopes",
     "audit": "Audit",
-    "loadMore": "Load More"
+    "loadMore": "Load More",
+    "createNew": "Create new",
+    "print": "Print"
   },
   "labels": {
     "name": "Name",
@@ -59,7 +61,8 @@
     "no": "No",
     "none": "None",
     "selectPlaceholder": "Select...",
-    "noContractor": "No contractor"
+    "noContractor": "No contractor",
+    "sar": "SAR"
   },
   "status": {
     "active": "Active",

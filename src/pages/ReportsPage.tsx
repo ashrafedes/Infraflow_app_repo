@@ -6,11 +6,14 @@ import { Datasheet, readOnlyCell } from '@/components/grid/Datasheet'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import { useFeature, FEATURES } from '@/lib/entitlements'
 import { formatNumber, cn } from '@/lib/utils'
-import { Download, Lock, TrendingUp, DollarSign, LineChart } from 'lucide-react'
+import { Download, Lock, TrendingUp, DollarSign, LineChart, Printer } from 'lucide-react'
 import type { Column } from 'react-data-grid'
+import { DailyProgressReport, ProjectControlReport, ContractorPerformanceReport } from '@/components/reports/Phase4ReportPanels'
 import type { WarehouseBalance, WorkOrderBalance, ContractorBalance, WOMaterialSummary, MovementDetail } from '@/types'
 
-type ReportTab = 'warehouse' | 'work_order' | 'contractor' | 'wo_summary' | 'advanced'
+type ReportTab = 'warehouse' | 'work_order' | 'contractor' | 'wo_summary' | 'advanced' | 'daily_progress' | 'project_control' | 'contractor_perf'
+
+const PANEL_TABS: ReportTab[] = ['daily_progress', 'project_control', 'contractor_perf']
 
 export function ReportsPage() {
   const { t } = useTranslation('reports')
@@ -35,6 +38,10 @@ export function ReportsPage() {
   useEffect(() => {
     async function fetchData() {
       setLoading(true)
+      if (PANEL_TABS.includes(tab)) {
+        setLoading(false)
+        return
+      }
       if (tab === 'warehouse') {
         const { data } = await supabase.from('v_warehouse_balance').select('*').order('current_balance', { ascending: true }).limit(500)
         setWhBalances((data ?? []) as unknown as WarehouseBalance[])
@@ -87,6 +94,9 @@ export function ReportsPage() {
     { key: 'work_order', label: t('reports:tabs.workOrder') },
     { key: 'contractor', label: t('reports:tabs.contractor') },
     { key: 'wo_summary', label: t('reports:tabs.woSummary') },
+    { key: 'daily_progress', label: t('reports:tabs.dailyProgress') },
+    { key: 'project_control', label: t('reports:tabs.projectControl') },
+    { key: 'contractor_perf', label: t('reports:tabs.contractorPerf') },
     ...(hasAdvancedReports ? [{ key: 'advanced' as ReportTab, label: t('reports:tabs.advanced') }] : []),
   ]
 
@@ -240,6 +250,15 @@ export function ReportsPage() {
     return Math.max(...trend.flatMap((m) => [m.receipt, m.issue, m.usage, m.transfer, m.returnQty, m.adjustment]), 1)
   }, [trend])
 
+  // Print view: reuse the same column defs + filtered rows as the on-screen grid
+  const { printColumns, printRows } = useMemo<{ printColumns: readonly Column<never>[]; printRows: unknown[] }>(() => {
+    if (tab === 'warehouse') return { printColumns: whColumns as never, printRows: whBalances.filter(filterFn) }
+    if (tab === 'work_order') return { printColumns: woColumns as never, printRows: woBalances.filter(filterFn) }
+    if (tab === 'contractor') return { printColumns: conColumns as never, printRows: conBalances.filter(filterFn) }
+    if (tab === 'wo_summary') return { printColumns: summaryColumns as never, printRows: woSummary.filter(filterFn) }
+    return { printColumns: [], printRows: [] }
+  }, [tab, whColumns, woColumns, conColumns, summaryColumns, whBalances, woBalances, conBalances, woSummary, filterFn])
+
   return (
     <div className="flex h-full flex-col">
       <PageHeader
@@ -248,7 +267,7 @@ export function ReportsPage() {
       />
 
       {/* Tabs + toolbar */}
-      <div className="mb-4 flex items-center justify-between gap-4 flex-wrap">
+      <div className="mb-4 flex items-center justify-between gap-4 flex-wrap no-print">
         <div className="flex gap-2 flex-wrap">
           {tabs.map((tabItem) => (
             <button
@@ -269,6 +288,11 @@ export function ReportsPage() {
             placeholder={t('reports:search')}
             className="input max-w-xs"
           />
+          {!PANEL_TABS.includes(tab) && (
+          <>
+          <button onClick={() => window.print()} className="btn btn-secondary btn-sm" title={t('reports:printTooltip')}>
+            <Printer className="h-3 w-3" /> {t('common:buttons.print')}
+          </button>
           <FeatureGate feature={FEATURES.EXPORTS} fallback={
             <button disabled className="btn btn-secondary btn-sm opacity-50 cursor-not-allowed" title={t('reports:advanced.lockedMessage')}>
               <Lock className="h-3 w-3" /> {t('common:buttons.export')}
@@ -278,6 +302,8 @@ export function ReportsPage() {
               <Download className="h-3 w-3" /> {t('common:buttons.export')}
             </button>
           </FeatureGate>
+          </>
+          )}
         </div>
       </div>
 
@@ -285,7 +311,7 @@ export function ReportsPage() {
         <LoadingSpinner />
       ) : (
         <>
-        <div className="card flex-1 overflow-hidden p-0 hidden lg:block">
+        <div className="card flex-1 overflow-hidden p-0 hidden lg:block no-print">
           {tab === 'warehouse' && (
             <Datasheet<WarehouseBalance>
               columns={whColumns}
@@ -333,8 +359,66 @@ export function ReportsPage() {
           )}
         </div>
 
+        {/* Phase 4 report panels — own filtering/CSV, responsive tables */}
+        {tab === 'daily_progress' && <div className="flex-1 overflow-hidden"><DailyProgressReport search={search} /></div>}
+        {tab === 'project_control' && <div className="flex-1 overflow-hidden"><ProjectControlReport search={search} /></div>}
+        {tab === 'contractor_perf' && <div className="flex-1 overflow-hidden"><ContractorPerformanceReport search={search} /></div>}
+
+        {/* Print-friendly plain table */}
+        {!PANEL_TABS.includes(tab) && (
+        <div className="print-block hidden print:block">
+          <h1 className="text-lg font-bold mb-1">{tabs.find((tb) => tb.key === tab)?.label}</h1>
+          <p className="text-xs text-gray-500 mb-3">{new Date().toLocaleDateString()}</p>
+          {tab !== 'advanced' ? (
+            <table>
+              <thead>
+                <tr>{printColumns.map((c) => <th key={c.key}>{c.name}</th>)}</tr>
+              </thead>
+              <tbody>
+                {printRows.map((row, i) => (
+                  <tr key={i}>
+                    {printColumns.map((c) => (
+                      <td key={c.key}>
+                        {c.renderCell ? c.renderCell({ row, column: c } as never) : String((row as Record<string, unknown>)[c.key] ?? '—')}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>{t('reports:columns.warehouse')}</th>
+                  <th>{t('reports:columns.itemNumber')}</th>
+                  <th>{t('reports:columns.description')}</th>
+                  <th>{t('reports:columns.uom')}</th>
+                  <th>{t('reports:columns.balance')}</th>
+                  <th>{t('reports:cost.unitCost')}</th>
+                  <th>{t('reports:cost.value')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {costRows.map((r, i) => (
+                  <tr key={i}>
+                    <td>{r.warehouse_code}</td>
+                    <td>{r.item_number}</td>
+                    <td>{r.short_description}</td>
+                    <td>{r.uom}</td>
+                    <td>{formatNumber(r.balance)}</td>
+                    <td>{formatNumber(r.unit_cost)}</td>
+                    <td>{formatNumber(r.value)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        )}
+
         {/* Mobile fallback */}
-        <div className="lg:hidden">
+        <div className="lg:hidden no-print">
           {tab === 'warehouse' && (
             <MobileCardList
               rows={whBalances.filter(filterFn) as unknown as Record<string, unknown>[]}

@@ -6,9 +6,10 @@ import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner, FeatureGate, LockedState } from '@/components/ui'
 import { FEATURES } from '@/lib/entitlements'
 import { formatNumber, formatDate } from '@/lib/utils'
-import { ArrowLeftRight, Package, ClipboardList, AlertTriangle, TrendingUp, FileBarChart, Boxes, FileBadge } from 'lucide-react'
-import type { MovementDetail, WarehouseBalance } from '@/types'
+import { ArrowLeftRight, Package, ClipboardList, AlertTriangle, TrendingUp, FileBarChart, Boxes, FileBadge, Gauge } from 'lucide-react'
+import type { MovementDetail, WarehouseBalance, ActivityProgress, Project } from '@/types'
 import { permitStatus, daysUntilExpiry } from '@/pages/PermitsPage'
+import { computeProjectProgress, plannedPct, varianceStatus } from '@/lib/progress'
 
 interface ExpiringPermit {
   id: string
@@ -28,6 +29,7 @@ export function Dashboard() {
   const [woUtilization, setWoUtilization] = useState({ avg: 0, count: 0 })
   const [expiringPermits, setExpiringPermits] = useState<ExpiringPermit[]>([])
   const [stats, setStats] = useState({ workOrders: 0, materials: 0, movements: 0, lowStock: 0 })
+  const [projectsBehind, setProjectsBehind] = useState(0)
 
   useEffect(() => {
     async function fetchData() {
@@ -38,7 +40,7 @@ export function Dashboard() {
       permitHorizon.setDate(permitHorizon.getDate() + 30)
       const permitHorizonStr = permitHorizon.toISOString().slice(0, 10)
 
-      const [movements, balances, woCount, matCount, mvCount, trendRows, matCosts, activeWos, woSummary, permits] = await Promise.all([
+      const [movements, balances, woCount, matCount, mvCount, trendRows, matCosts, activeWos, woSummary, permits, projectsRes, actProgress] = await Promise.all([
         supabase
           .from('v_movement_details')
           .select('*')
@@ -55,8 +57,10 @@ export function Dashboard() {
         supabase.from('material_movements').select('movement_date').gte('movement_date', sinceStr).limit(5000),
         supabase.from('materials').select('id, unit_cost').not('unit_cost', 'is', null),
         supabase.from('work_orders').select('id').eq('status', 'active').limit(1000),
-        supabase.from('v_wo_material_summary').select('work_order_id, boq_quantity, consumed_quantity').limit(10000),
+        supabase.from('v_wo_material_summary').select('work_order_id, project_id, boq_quantity, consumed_quantity').limit(10000),
         supabase.from('permits').select('id, permit_number, permit_type, expiry_date, projects(name)').eq('is_active', true).lte('expiry_date', permitHorizonStr).order('expiry_date').limit(50),
+        supabase.from('projects').select('id, code, name, client, start_date, end_date, status').eq('is_active', true).limit(500),
+        supabase.from('v_activity_progress').select('project_id, activity_id, target_qty, done_qty, progress_pct').limit(3000),
       ])
 
       setRecentMovements((movements.data ?? []) as MovementDetail[])
@@ -87,6 +91,33 @@ export function Dashboard() {
         avg: progressValues.length > 0 ? Math.round(progressValues.reduce((a, b) => a + b, 0) / progressValues.length) : 0,
         count: progressValues.length,
       })
+
+      // "Projects Behind" strip — same computation as Project Control page
+      const woRows = (woSummary.data ?? []) as { work_order_id: string; project_id: string; boq_quantity: number; consumed_quantity: number }[]
+      const woByProject = new Map<string, Map<string, { boq: number; used: number }>>()
+      woRows.forEach((r) => {
+        const perWo = woByProject.get(r.project_id) ?? new Map<string, { boq: number; used: number }>()
+        const cur = perWo.get(r.work_order_id) ?? { boq: 0, used: 0 }
+        cur.boq += Number(r.boq_quantity); cur.used += Number(r.consumed_quantity)
+        perWo.set(r.work_order_id, cur)
+        woByProject.set(r.project_id, perWo)
+      })
+      const actsByProject = new Map<string, ActivityProgress[]>()
+      ;((actProgress.data ?? []) as ActivityProgress[]).forEach((a) => {
+        const list = actsByProject.get(a.project_id) ?? []
+        list.push(a)
+        actsByProject.set(a.project_id, list)
+      })
+      let behind = 0
+      ;((projectsRes.data ?? []) as Project[]).forEach((p) => {
+        const woVals = [...(woByProject.get(p.id)?.values() ?? [])]
+          .filter((v) => v.boq > 0).map((v) => Math.min(v.used / v.boq, 1) * 100)
+        const woAvg = woVals.length ? woVals.reduce((a, b) => a + b, 0) / woVals.length : null
+        const actual = computeProjectProgress(actsByProject.get(p.id) ?? [], woAvg)
+        const planned = plannedPct(p.start_date, p.end_date)
+        if (varianceStatus(actual, planned) === 'behind') behind++
+      })
+      setProjectsBehind(behind)
       setExpiringPermits(((permits.data ?? []) as { id: string; permit_number: string; expiry_date: string | null; projects: { name: string }[] }[]).map((p) => ({
         id: p.id,
         permit_number: p.permit_number,
@@ -140,6 +171,20 @@ export function Dashboard() {
           </div>
         ))}
       </div>
+
+      {/* Projects Behind strip */}
+      <Link
+        to="/project-control"
+        className="mb-6 flex items-center justify-between rounded-xl border px-5 py-3 transition-colors hover:bg-gray-50 card"
+      >
+        <div className="flex items-center gap-3">
+          <Gauge className={`h-5 w-5 ${projectsBehind > 0 ? 'text-red-500' : 'text-green-600'}`} />
+          <span className="text-sm font-medium">
+            {t('dashboard:projectsBehind', { count: projectsBehind })}
+          </span>
+        </div>
+        <span className={`badge ${projectsBehind > 0 ? 'badge-red' : 'badge-green'}`}>{formatNumber(projectsBehind)}</span>
+      </Link>
 
       {/* Permits Expiring (30 days) */}
       <div className="card p-5 mb-6">

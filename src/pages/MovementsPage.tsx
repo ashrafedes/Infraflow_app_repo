@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, EmptyState, SearchInput } from '@/components/ui'
+import { MobileCardList } from '@/components/grid/MobileCardList'
 import { Plus, Eye } from 'lucide-react'
 import { formatDate, formatNumber } from '@/lib/utils'
 import type { MovementDetail, MovementType } from '@/types'
@@ -18,6 +19,7 @@ const typeColors: Record<MovementType, string> = {
 
 export function MovementsPage() {
   const { t } = useTranslation('movements')
+  const navigate = useNavigate()
   const [items, setItems] = useState<MovementDetail[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -79,7 +81,7 @@ export function MovementsPage() {
       {filtered.length === 0 ? (
         <EmptyState message={t('movements:empty')} action={<Link to="/movements/new" className="btn btn-primary"><Plus className="h-4 w-4" /> {t('movements:newMovement')}</Link>} />
       ) : (
-        <div className="card table-container">
+        <div className="card table-container hidden lg:block">
           <table className="table">
             <thead>
               <tr>
@@ -103,6 +105,34 @@ export function MovementsPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Mobile card fallback */}
+      {filtered.length > 0 && (
+        <div className="lg:hidden">
+          <MobileCardList
+            rows={filtered as unknown as Record<string, unknown>[]}
+            rowKey="line_id"
+            titleKey="movement_number"
+            subtitleKey="short_description"
+            fields={[
+              { key: 'movement_date', label: t('movements:columns.date'), format: (v) => formatDate(v as string) },
+              { key: 'movement_type', label: t('movements:columns.type'), format: (v) => t(`common:movementTypes.${v}`), badge: true },
+              {
+                key: '_from', label: t('movements:columns.from'),
+                format: (_v, r) => String(r.source_warehouse_code ?? r.source_work_order_number ?? r.supplier_code ?? '—'),
+              },
+              {
+                key: '_to', label: t('movements:columns.to'),
+                format: (_v, r) => String(r.destination_warehouse_code ?? r.destination_work_order_number ?? r.contractor_name ?? (r.movement_type === 'USAGE' ? t('movements:consumed') : '—')),
+              },
+              { key: 'quantity', label: t('movements:columns.qty'), format: (v, r) => `${formatNumber(v as number)} ${r.uom ?? ''}` },
+            ]}
+            actionLabel={t('common:buttons.view')}
+            onAction={(row) => navigate(`/movements/${row.movement_id}`)}
+            emptyMessage={t('movements:empty')}
+          />
         </div>
       )}
     </div>

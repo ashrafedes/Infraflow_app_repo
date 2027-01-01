@@ -7,7 +7,10 @@
     "workOrder": "أرصدة أوامر العمل",
     "contractor": "أرصدة المقاولين",
     "woSummary": "ملخص مواد أوامر العمل",
-    "advanced": "التقارير المتقدمة"
+    "advanced": "التقارير المتقدمة",
+    "dailyProgress": "التقدم اليومي",
+    "projectControl": "مراقبة المشاريع",
+    "contractorPerf": "أداء المقاولين"
   },
   "columns": {
     "warehouse": "المخزن",
@@ -60,5 +63,10 @@
     "noCostData": "لا توجد مواد بتكلفة وحدة محددة.",
     "noCostSet": "{{count}} صنف مستبعد — لا توجد تكلفة وحدة محددة."
   },
-  "exportTooltip": "تصدير إلى CSV"
+  "exportTooltip": "تصدير إلى CSV",
+  "printTooltip": "طباعة هذا التقرير",
+  "cost": {
+    "unitCost": "تكلفة الوحدة",
+    "value": "القيمة"
+  }
 }

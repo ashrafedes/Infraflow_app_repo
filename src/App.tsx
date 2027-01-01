@@ -6,6 +6,9 @@ import { AuthPage } from '@/pages/AuthPage'
 import { CompanySetup } from '@/pages/CompanySetup'
 import { Dashboard } from '@/pages/Dashboard'
 import { ProjectsPage } from '@/pages/ProjectsPage'
+import { ProjectDetailPage } from '@/pages/ProjectDetailPage'
+import { DailyProgressPage } from '@/pages/DailyProgressPage'
+import { ProjectControlPage } from '@/pages/ProjectControlPage'
 import { WorkLocationsPage } from '@/pages/WorkLocationsPage'
 import { WarehousesPage } from '@/pages/WarehousesPage'
 import { MaterialsPage } from '@/pages/MaterialsPage'
@@ -19,6 +22,7 @@ import { MovementDetailPage } from '@/pages/MovementDetailPage'
 import { ReportsPage } from '@/pages/ReportsPage'
 import { PermitsPage } from '@/pages/PermitsPage'
 import { UsersPage } from '@/pages/UsersPage'
+import { CompanyAdminPage } from '@/pages/CompanyAdminPage'
 import { SuperAdminDashboard } from '@/pages/SuperAdminDashboard'
 import { SuperAdminCompanies } from '@/pages/SuperAdminCompanies'
 import { SuperAdminCompanyDetail } from '@/pages/SuperAdminCompanyDetail'
@@ -70,6 +74,9 @@ function ProtectedRoutes() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/projects" element={<ProjectsPage />} />
+          <Route path="/projects/:id" element={<ProjectDetailPage />} />
+          <Route path="/daily-progress" element={<DailyProgressPage />} />
+          <Route path="/project-control" element={<ProjectControlPage />} />
           <Route path="/work-locations" element={<WorkLocationsPage />} />
           <Route path="/permits" element={<PermitsPage />} />
           <Route path="/warehouses" element={<WarehousesPage />} />
@@ -82,6 +89,7 @@ function ProtectedRoutes() {
           <Route path="/movements/new" element={<NewMovementPage />} />
           <Route path="/movements/:id" element={<MovementDetailPage />} />
           <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/company-admin" element={<CompanyAdminPage />} />
           <Route path="/users" element={<UsersPage />} />
           <Route path="/subscription" element={<SubscriptionPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

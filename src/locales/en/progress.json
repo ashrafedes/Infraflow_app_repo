@@ -1,0 +1,112 @@
+{
+  "backToProjects": "Back to Projects",
+  "projectNotFound": "Project not found",
+  "actual": "Actual",
+  "planned": "Planned",
+  "status": {
+    "on_track": "On Track",
+    "at_risk": "At Risk",
+    "behind": "Behind",
+    "unknown": "—"
+  },
+  "tabs": {
+    "details": "Details",
+    "activities": "Activities",
+    "milestones": "Milestones"
+  },
+  "activities": {
+    "add": "Add Activity",
+    "saved": "{{count}} activity(ies) saved",
+    "empty": "No activities yet — defaults are created with each project",
+    "deleteConfirm": "Delete this activity? Progress entries linked to it will block deletion.",
+    "nameEn": "Name (EN)",
+    "nameAr": "Name (AR)",
+    "uom": "UOM",
+    "targetQty": "Target Qty",
+    "sequence": "Seq",
+    "done": "Done",
+    "progressPct": "Progress %"
+  },
+  "milestones": {
+    "add": "Add Milestone",
+    "saved": "{{count}} milestone(s) saved",
+    "empty": "No milestones yet",
+    "deleteConfirm": "Delete this milestone?",
+    "plannedDate": "Planned Date",
+    "actualDate": "Actual Date",
+    "weight": "Weight %",
+    "status": "Status",
+    "statuses": {
+      "done": "Done",
+      "overdue": "Overdue",
+      "pending": "Pending"
+    },
+    "weightWarn": "Milestone weights sum to {{sum}}% (expected 100%)",
+    "overdueFlag": "Overdue milestone: {{name}} (planned {{date}})"
+  },
+  "daily": {
+    "title": "Daily Progress",
+    "subtitle": "Record and track daily site progress by activity",
+    "newEntry": "New Entry",
+    "editEntry": "Edit Entry",
+    "allProjects": "All projects",
+    "allActivities": "All activities",
+    "allContractors": "All contractors",
+    "fromDate": "From date",
+    "toDate": "To date",
+    "empty": "No progress entries match the filters",
+    "totalFiltered": "Total ({{count}} entries)",
+    "selectProject": "Select project...",
+    "noWorkOrder": "No work order",
+    "selectActivity": "Select activity...",
+    "noContractor": "No contractor",
+    "linkPlaceholder": "e.g. L-102",
+    "target": "Target",
+    "saved": "Progress entry saved",
+    "deleteTitle": "Delete Progress Entry",
+    "deleteConfirm": "Delete this progress entry? The activity totals will be reduced.",
+    "projectRequired": "Project is required",
+    "activityRequired": "Activity is required",
+    "qtyRequired": "Qty Done must be greater than 0",
+    "overrunWarn": "Qty {{qty}} {{uom}} exceeds the remaining target ({{remaining}} {{uom}}) by more than 20%. Check this box to confirm the overrun.",
+    "overrunNeedsConfirm": "Please confirm the overrun checkbox before saving",
+    "columns": {
+      "date": "Date",
+      "project": "Project",
+      "workOrder": "Work Order",
+      "activity": "Activity",
+      "link": "Link/Section",
+      "qty": "Qty Done",
+      "contractor": "Contractor",
+      "by": "By",
+      "notes": "Notes"
+    }
+  },
+  "control": {
+    "title": "Project Control",
+    "subtitle": "Planned vs actual progress per project — {{behind}} project(s) behind",
+    "empty": "No active projects",
+    "columns": {
+      "project": "Project",
+      "actual": "Actual %",
+      "planned": "Planned %",
+      "variance": "Variance",
+      "status": "Status",
+      "consumedCost": "Consumed Cost",
+      "boqValue": "BOQ Value",
+      "openWos": "Open WOs",
+      "expiringPermits": "Permits ≤30d",
+      "overdueMilestones": "Overdue MS"
+    }
+  },
+  "reports": {
+    "dailyTab": "Daily Progress",
+    "controlTab": "Project Control",
+    "contractorTab": "Contractor Perf.",
+    "cumulative": "Cumulative",
+    "entryCount": "Entries",
+    "consumedQty": "Consumed Qty",
+    "woCount": "WOs",
+    "allPeriods": "All dates"
+  }
+}

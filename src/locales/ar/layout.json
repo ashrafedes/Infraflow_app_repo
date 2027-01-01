@@ -17,7 +17,10 @@
     "plansFeatures": "الباقات والميزات",
     "auditLog": "سجل التدقيق",
     "upgradeRequests": "طلبات الترقية",
-    "permits": "التصاريح"
+    "permits": "التصاريح",
+    "projectControl": "مراقبة المشاريع",
+    "dailyProgress": "التقدم اليومي",
+    "adminConsole": "لوحة الإدارة"
   },
   "user": {
     "superAdmin": "مدير النظام",

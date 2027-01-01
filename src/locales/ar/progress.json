@@ -1,0 +1,112 @@
+{
+  "backToProjects": "العودة إلى المشاريع",
+  "projectNotFound": "المشروع غير موجود",
+  "actual": "الفعلي",
+  "planned": "المخطط",
+  "status": {
+    "on_track": "على المسار",
+    "at_risk": "معرّض للخطر",
+    "behind": "متأخر",
+    "unknown": "—"
+  },
+  "tabs": {
+    "details": "التفاصيل",
+    "activities": "الأنشطة",
+    "milestones": "المعالم"
+  },
+  "activities": {
+    "add": "إضافة نشاط",
+    "saved": "تم حفظ {{count}} نشاط",
+    "empty": "لا توجد أنشطة بعد — تُنشأ الأنشطة الافتراضية مع كل مشروع جديد",
+    "deleteConfirm": "حذف هذا النشاط؟ سجلات التقدم المرتبطة به ستمنع الحذف.",
+    "nameEn": "الاسم (إنجليزي)",
+    "nameAr": "الاسم (عربي)",
+    "uom": "الوحدة",
+    "targetQty": "الكمية المستهدفة",
+    "sequence": "الترتيب",
+    "done": "المنجز",
+    "progressPct": "نسبة الإنجاز %"
+  },
+  "milestones": {
+    "add": "إضافة معلم",
+    "saved": "تم حفظ {{count}} معلم",
+    "empty": "لا توجد معالم بعد",
+    "deleteConfirm": "حذف هذا المعلم؟",
+    "plannedDate": "التاريخ المخطط",
+    "actualDate": "التاريخ الفعلي",
+    "weight": "الوزن %",
+    "status": "الحالة",
+    "statuses": {
+      "done": "منجز",
+      "overdue": "متأخر",
+      "pending": "معلّق"
+    },
+    "weightWarn": "مجموع أوزان المعالم {{sum}}% (المتوقع 100%)",
+    "overdueFlag": "معلم متأخر: {{name}} (مخطط {{date}})"
+  },
+  "daily": {
+    "title": "التقدم اليومي",
+    "subtitle": "تسجيل ومتابعة التقدم اليومي للموقع حسب النشاط",
+    "newEntry": "إدخال جديد",
+    "editEntry": "تعديل الإدخال",
+    "allProjects": "كل المشاريع",
+    "allActivities": "كل الأنشطة",
+    "allContractors": "كل المقاولين",
+    "fromDate": "من تاريخ",
+    "toDate": "إلى تاريخ",
+    "empty": "لا توجد سجلات تقدم مطابقة للفلاتر",
+    "totalFiltered": "الإجمالي ({{count}} سجل)",
+    "selectProject": "اختر المشروع...",
+    "noWorkOrder": "بدون أمر عمل",
+    "selectActivity": "اختر النشاط...",
+    "noContractor": "بدون مقاول",
+    "linkPlaceholder": "مثال: L-102",
+    "target": "المستهدف",
+    "saved": "تم حفظ سجل التقدم",
+    "deleteTitle": "حذف سجل التقدم",
+    "deleteConfirm": "حذف سجل التقدم هذا؟ سيتم تخفيض إجماليات النشاط.",
+    "projectRequired": "المشروع مطلوب",
+    "activityRequired": "النشاط مطلوب",
+    "qtyRequired": "الكمية المنجزة يجب أن تكون أكبر من 0",
+    "overrunWarn": "الكمية {{qty}} {{uom}} تتجاوز المستهدف المتبقي ({{remaining}} {{uom}}) بأكثر من 20%. فعّل هذا الخيار لتأكيد التجاوز.",
+    "overrunNeedsConfirm": "يرجى تأكيد خانة التجاوز قبل الحفظ",
+    "columns": {
+      "date": "التاريخ",
+      "project": "المشروع",
+      "workOrder": "أمر العمل",
+      "activity": "النشاط",
+      "link": "الرابط/القسم",
+      "qty": "الكمية المنجزة",
+      "contractor": "المقاول",
+      "by": "بواسطة",
+      "notes": "ملاحظات"
+    }
+  },
+  "control": {
+    "title": "مراقبة المشاريع",
+    "subtitle": "التقدم المخطط مقابل الفعلي لكل مشروع — {{behind}} مشروع متأخر",
+    "empty": "لا توجد مشاريع نشطة",
+    "columns": {
+      "project": "المشروع",
+      "actual": "الفعلي %",
+      "planned": "المخطط %",
+      "variance": "الانحراف",
+      "status": "الحالة",
+      "consumedCost": "التكلفة المستهلكة",
+      "boqValue": "قيمة BOQ",
+      "openWos": "أوامر عمل مفتوحة",
+      "expiringPermits": "تصاريح ≤30ي",
+      "overdueMilestones": "معالم متأخرة"
+    }
+  },
+  "reports": {
+    "dailyTab": "التقدم اليومي",
+    "controlTab": "مراقبة المشاريع",
+    "contractorTab": "أداء المقاولين",
+    "cumulative": "التراكمي",
+    "entryCount": "عدد السجلات",
+    "consumedQty": "الكمية المستهلكة",
+    "woCount": "أوامر العمل",
+    "allPeriods": "كل التواريخ"
+  }
+}

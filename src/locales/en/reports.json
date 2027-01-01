@@ -7,7 +7,10 @@
     "workOrder": "Work Order Balances",
     "contractor": "Contractor Balances",
     "woSummary": "WO Material Summary",
-    "advanced": "Advanced Reports"
+    "advanced": "Advanced Reports",
+    "dailyProgress": "Daily Progress",
+    "projectControl": "Project Control",
+    "contractorPerf": "Contractor Performance"
   },
   "columns": {
     "warehouse": "Warehouse",
@@ -60,5 +63,10 @@
     "noCostData": "No materials have a unit cost set.",
     "noCostSet": "{{count}} item(s) excluded — no unit cost set."
   },
-  "exportTooltip": "Export to CSV"
+  "exportTooltip": "Export to CSV",
+  "printTooltip": "Print this report",
+  "cost": {
+    "unitCost": "Unit Cost",
+    "value": "Value"
+  }
 }

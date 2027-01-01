@@ -1,0 +1,48 @@
+{
+  "title": "Admin Console",
+  "subtitle": "Company administration and quick access",
+  "summary": {
+    "adminAs": "Signed in as {{name}}",
+    "plan": "Plan",
+    "users": "Users",
+    "trialEnds": "Trial Ends",
+    "periodEnd": "Period End",
+    "fullAccess": "Full Access"
+  },
+  "groups": {
+    "team": "Team & Access",
+    "masterData": "Master Data",
+    "operations": "Operations",
+    "billing": "Billing"
+  },
+  "tiles": {
+    "users": "Users & Roles",
+    "usersDesc": "Create users, assign roles and permissions",
+    "scopes": "Scope Assignments",
+    "scopesDesc": "Restrict users to projects, locations, warehouses, work orders",
+    "projects": "Projects",
+    "projectsDesc": "Client, dates, status, activities, milestones",
+    "workLocations": "Work Locations",
+    "workLocationsDesc": "Sites and locations linked to projects",
+    "warehouses": "Warehouses",
+    "warehousesDesc": "Stock locations and custodians",
+    "materials": "Materials",
+    "materialsDesc": "Catalog, categories, units and unit costs",
+    "suppliers": "Suppliers",
+    "suppliersDesc": "Vendor master data",
+    "contractors": "Contractors",
+    "contractorsDesc": "Subcontractor master data",
+    "workOrders": "Work Orders",
+    "workOrdersDesc": "WOs, BOQ lines, progress and attachments",
+    "movements": "Movements",
+    "movementsDesc": "Receipts, issues, usage, transfers, returns, reversals",
+    "permits": "Permits",
+    "permitsDesc": "Permit register, expiry tracking, attachments",
+    "dailyProgress": "Daily Progress",
+    "dailyProgressDesc": "Site progress entries by activity",
+    "reports": "Reports",
+    "reportsDesc": "Stock, balances, progress and cost reports",
+    "subscription": "Subscription",
+    "subscriptionDesc": "Plan, features, usage and upgrade requests"
+  }
+}

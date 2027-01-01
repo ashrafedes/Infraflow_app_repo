@@ -48,7 +48,13 @@
     "delete": "Delete",
     "deleteTitle": "Delete Movement",
     "deleteConfirm": "Are you sure you want to delete movement {{number}}? This will remove all its line items and cannot be undone.",
-    "deleting": "Deleting..."
+    "deleting": "Deleting...",
+    "reverse": "Reverse",
+    "reverseTitle": "Reverse Movement",
+    "reverseConfirm": "Create a reversal movement for {{number}}? A new movement will be posted that undoes all stock effects of this one. The original stays on record.",
+    "reversing": "Reversing...",
+    "reversalOf": "This is a reversal of movement",
+    "reversedBy": "This movement was reversed by"
   },
   "new": {
     "title": "New Movement",
@@ -133,6 +139,8 @@
     "whToWh": "WH → WH",
     "woContext": "WO Context",
     "woToContractor": "WO → Contractor",
-    "woToWo": "WO → WO"
+    "woToWo": "WO → WO",
+    "newSupplier": "New supplier",
+    "newContractor": "New contractor"
   }
 }

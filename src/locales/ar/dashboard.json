@@ -58,5 +58,6 @@
       "expiring": "قرب الانتهاء",
       "expired": "منتهي"
     }
-  }
+  },
+  "projectsBehind": "مشاريع متأخرة: {{count}}"
 }
