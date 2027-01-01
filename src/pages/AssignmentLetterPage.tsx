@@ -82,8 +82,8 @@ export function AssignmentLetterPage() {
           [t('workOrders:detail.operationNumber'), wo.operation_number ?? '—'],
           [t('common:labels.project'), `${wo.project_code} — ${wo.project_name}`],
           [t('common:labels.workLocation'), [wo.work_location_name, wo.link_code].filter(Boolean).join(' / ') || '—'],
-          [t('common:labels.startDate'), formatDate(wo.start_date)],
-          [t('common:labels.endDate'), formatDate(wo.end_date)],
+          [t('common:labels.startDate'), formatDate(wo.start_date ?? contract?.start_date ?? null)],
+          [t('common:labels.endDate'), formatDate(wo.end_date ?? contract?.end_date ?? null)],
         ]}
         signatures={[company.name, wo.contractor_name ?? t('common:labels.contractor')]}
       >

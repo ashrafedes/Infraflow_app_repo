@@ -155,5 +155,69 @@
       "submitted": "Submitted to client",
       "approved": "Client approved"
     }
+  },
+  "requests": {
+    "title": "Material Requests",
+    "new": "New Request",
+    "newTitle": "New Material Request",
+    "empty": "No material requests yet.",
+    "number": "Request No.",
+    "source": "Source",
+    "sourceType": "Source Type",
+    "fromWarehouse": "From Warehouse",
+    "supplierDirect": "Supplier-Direct",
+    "selectWarehouse": "Select warehouse…",
+    "selectSupplier": "Select supplier…",
+    "items": "Items",
+    "planned": "Planned",
+    "remainingCol": "Remaining",
+    "qty": "Qty",
+    "emptyItems": "Enter a quantity for at least one item",
+    "exceedsRemaining": "A quantity exceeds the remaining BOQ quantity",
+    "noBoq": "This work order has no material BOQ lines",
+    "confirm": "Confirm Collection",
+    "letter": "Warehouse Letter",
+    "letterTitle": "Warehouse Letter",
+    "letterBody": "Please allow the contractor below to collect the following materials for the referenced work order.",
+    "status": {
+      "pending": "Pending",
+      "collected": "Collected",
+      "cancelled": "Cancelled"
+    }
+  },
+  "billing": {
+    "title": "Billing",
+    "issueBill": "Issue Bill",
+    "viewBill": "View Bill",
+    "markBilled": "Mark Billed",
+    "blockedNoApproval": "Billing is blocked until the As-Built is approved by the client.",
+    "needsHandover": "The work order must reach Handover before billing.",
+    "billTitle": "Bill / Invoice",
+    "number": "Bill No.",
+    "total": "Total",
+    "status": {
+      "issued": "Issued",
+      "billed": "Billed"
+    }
+  },
+  "payments": {
+    "title": "Contractor Payments",
+    "record": "Record Payment",
+    "recordTitle": "Record Payment",
+    "empty": "No payments recorded yet.",
+    "payable": "Payable",
+    "paid": "Paid",
+    "remaining": "Remaining",
+    "amount": "Amount",
+    "reference": "Reference",
+    "statement": "Statement",
+    "statementTitle": "Contractor Statement",
+    "poNumber": "PO No.",
+    "modelUnit": "Unit prices",
+    "modelPercent": "{{pct}}% of bill"
+  },
+  "permitsSummary": {
+    "title": "Permits ({{count}})",
+    "viewAll": "View all"
   }
 }

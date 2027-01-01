@@ -39,7 +39,7 @@ export function ProjectControlPage() {
       const today = new Date().toISOString().split('T')[0]
       const in30 = new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]
 
-      const [pr, ap, costs, wos, permits, ms, woProg] = await Promise.all([
+      const [pr, ap, costs, wos, permits, ms, woProg, woItems] = await Promise.all([
         supabase.from('projects').select('*').eq('is_active', true).in('status', ['active', 'planned', 'on_hold']).order('name').limit(500),
         supabase.from('v_activity_progress').select('*').limit(3000),
         supabase.from('v_project_costs').select('*').limit(500),
@@ -47,7 +47,15 @@ export function ProjectControlPage() {
         supabase.from('permits').select('project_id').gte('expiry_date', today).lte('expiry_date', in30).eq('is_active', true).limit(1000),
         supabase.from('milestones').select('project_id, planned_date, actual_date').is('actual_date', null).lt('planned_date', today).limit(1000),
         supabase.from('v_wo_material_summary').select('project_id, work_order_id, boq_quantity, consumed_quantity').limit(5000),
+        supabase.from('work_order_items').select('project_id, activity_id, qty').limit(10000),
       ])
+
+      const woQtyByProject = new Map<string, Map<string, number>>()
+      ;((woItems.data ?? []) as { project_id: string; activity_id: string; qty: number }[]).forEach((i) => {
+        const m = woQtyByProject.get(i.project_id) ?? new Map<string, number>()
+        m.set(i.activity_id, (m.get(i.activity_id) ?? 0) + Number(i.qty))
+        woQtyByProject.set(i.project_id, m)
+      })
 
       const actByProject = new Map<string, ActivityProgress[]>()
       ;((ap.data ?? []) as ActivityProgress[]).forEach((a) => {
@@ -98,7 +106,7 @@ export function ProjectControlPage() {
         const acts = actByProject.get(p.id) ?? []
         const woVals = (woByProject.get(p.id) ?? []).filter((v) => v.boq > 0).map((v) => Math.min(v.used / v.boq, 1) * 100)
         const woAvg = woVals.length ? woVals.reduce((a, b) => a + b, 0) / woVals.length : null
-        const actual = computeProjectProgress(acts, woAvg)
+        const actual = computeProjectProgress(acts, woAvg, woQtyByProject.get(p.id))
         const planned = plannedPct(p.start_date, p.end_date)
         const variance = actual != null && planned != null ? actual - planned : null
         return {

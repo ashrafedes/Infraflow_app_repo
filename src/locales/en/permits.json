@@ -7,7 +7,8 @@
   "status": {
     "valid": "Valid",
     "expiring": "Expiring",
-    "expired": "Expired"
+    "expired": "Expired",
+    "closed": "Closed"
   },
   "types": {
     "excavation": "Excavation",
@@ -45,5 +46,19 @@
   "errors": {
     "projectRequired": "Project is required",
     "numberRequired": "Permit number is required"
+  },
+  "issues": {
+    "title": "Issue Chain",
+    "empty": "No issues yet.",
+    "add": "Add Issue",
+    "type": "Issue Type",
+    "number": "Issue Number",
+    "attachments": "Attachments",
+    "types": {
+      "new": "New",
+      "extension": "Extension",
+      "completion": "Work Completion Certificate",
+      "clearance": "Site Clearance Certificate"
+    }
   }
 }

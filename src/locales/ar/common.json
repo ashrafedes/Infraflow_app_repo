@@ -65,7 +65,10 @@
     "selectPlaceholder": "اختر...",
     "noContractor": "لا يوجد مقاول",
     "sar": "ر.س",
-    "loading": "جارٍ التحميل..."
+    "loading": "جارٍ التحميل...",
+    "supplier": "المورد",
+    "client": "العميل",
+    "notes": "ملاحظات"
   },
   "status": {
     "active": "نشط",

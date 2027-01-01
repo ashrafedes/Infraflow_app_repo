@@ -17,6 +17,9 @@ import { ContractorsPage } from '@/pages/ContractorsPage'
 import { WorkOrdersPage } from '@/pages/WorkOrdersPage'
 import { WorkOrderDetailPage } from '@/pages/WorkOrderDetailPage'
 import { AssignmentLetterPage } from '@/pages/AssignmentLetterPage'
+import { WarehouseLetterPage } from '@/pages/WarehouseLetterPage'
+import { InvoicePage } from '@/pages/InvoicePage'
+import { ContractorStatementPage } from '@/pages/ContractorStatementPage'
 import { ContractsPage } from '@/pages/ContractsPage'
 import { ContractDetailPage } from '@/pages/ContractDetailPage'
 import { MovementsPage } from '@/pages/MovementsPage'
@@ -87,9 +90,12 @@ function ProtectedRoutes() {
           <Route path="/materials" element={<MaterialsPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/contractors" element={<ContractorsPage />} />
+          <Route path="/contractors/:id/statement" element={<ContractorStatementPage />} />
           <Route path="/work-orders" element={<WorkOrdersPage />} />
           <Route path="/work-orders/:id" element={<WorkOrderDetailPage />} />
           <Route path="/work-orders/:id/assignment-letter" element={<AssignmentLetterPage />} />
+          <Route path="/material-requests/:id/letter" element={<WarehouseLetterPage />} />
+          <Route path="/invoices/:id" element={<InvoicePage />} />
           <Route path="/contracts" element={<ContractsPage />} />
           <Route path="/contracts/:id" element={<ContractDetailPage />} />
           <Route path="/movements" element={<MovementsPage />} />

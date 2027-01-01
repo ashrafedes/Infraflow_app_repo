@@ -254,7 +254,13 @@ export function DailyEntryGrid({ onSaved }: { onSaved?: () => void }) {
             items={linkItems}
             value={linkCode}
             onChange={setLinkCode}
-            onCreateNew={(q) => setLinkCode(q)}
+            onCreateNew={(q) => {
+              const code = q.trim()
+              if (!code) return
+              // Register the code so the combobox keeps displaying it after selection
+              if (!linkCodes.includes(code)) setLinkCodes((prev) => [...prev, code].sort())
+              setLinkCode(code)
+            }}
             createNewLabel={t('progress:grid.newLink')}
             placeholder={t('progress:daily.linkPlaceholder')}
           />

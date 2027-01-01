@@ -9,8 +9,9 @@ import { FEATURES } from '@/lib/entitlements'
 import { formatNumber, formatDate } from '@/lib/utils'
 import { ArrowLeftRight, Package, ClipboardList, AlertTriangle, TrendingUp, FileBadge, Gauge } from 'lucide-react'
 import { QUICK_TASKS } from '@/components/Layout'
-import type { MovementDetail, WarehouseBalance, ActivityProgress, Project } from '@/types'
+import type { MovementDetail, WarehouseBalance, ActivityProgress, Project, PermitIssue } from '@/types'
 import { permitStatus, daysUntilExpiry } from '@/pages/PermitsPage'
+import { effectivePermitExpiry, permitChainStatus } from '@/lib/permitChain'
 import { computeProjectProgress, plannedPct, varianceStatus } from '@/lib/progress'
 
 interface ExpiringPermit {
@@ -42,7 +43,7 @@ export function Dashboard() {
       permitHorizon.setDate(permitHorizon.getDate() + 30)
       const permitHorizonStr = permitHorizon.toISOString().slice(0, 10)
 
-      const [movements, balances, woCount, matCount, mvCount, trendRows, matCosts, activeWos, woSummary, permits, projectsRes, actProgress] = await Promise.all([
+      const [movements, balances, woCount, matCount, mvCount, trendRows, matCosts, activeWos, woSummary, permits, projectsRes, actProgress, woItems, permitIssues] = await Promise.all([
         supabase
           .from('v_movement_details')
           .select('*')
@@ -63,6 +64,8 @@ export function Dashboard() {
         supabase.from('permits').select('id, permit_number, permit_type, expiry_date, projects(name)').eq('is_active', true).lte('expiry_date', permitHorizonStr).order('expiry_date').limit(50),
         supabase.from('projects').select('id, code, name, client, start_date, end_date, status').eq('is_active', true).limit(500),
         supabase.from('v_activity_progress').select('project_id, activity_id, target_qty, done_qty, progress_pct').limit(3000),
+        supabase.from('work_order_items').select('project_id, activity_id, qty').limit(10000),
+        supabase.from('permit_issues').select('permit_id, issue_type, expiry_date').limit(5000),
       ])
 
       setRecentMovements((movements.data ?? []) as MovementDetail[])
@@ -110,22 +113,42 @@ export function Dashboard() {
         list.push(a)
         actsByProject.set(a.project_id, list)
       })
+      const woQtyByProject = new Map<string, Map<string, number>>()
+      ;((woItems.data ?? []) as { project_id: string; activity_id: string; qty: number }[]).forEach((i) => {
+        const m = woQtyByProject.get(i.project_id) ?? new Map<string, number>()
+        m.set(i.activity_id, (m.get(i.activity_id) ?? 0) + Number(i.qty))
+        woQtyByProject.set(i.project_id, m)
+      })
       let behind = 0
       ;((projectsRes.data ?? []) as Project[]).forEach((p) => {
         const woVals = [...(woByProject.get(p.id)?.values() ?? [])]
           .filter((v) => v.boq > 0).map((v) => Math.min(v.used / v.boq, 1) * 100)
         const woAvg = woVals.length ? woVals.reduce((a, b) => a + b, 0) / woVals.length : null
-        const actual = computeProjectProgress(actsByProject.get(p.id) ?? [], woAvg)
+        const actual = computeProjectProgress(actsByProject.get(p.id) ?? [], woAvg, woQtyByProject.get(p.id))
         const planned = plannedPct(p.start_date, p.end_date)
         if (varianceStatus(actual, planned) === 'behind') behind++
       })
       setProjectsBehind(behind)
-      setExpiringPermits(((permits.data ?? []) as { id: string; permit_number: string; expiry_date: string | null; projects: { name: string }[] }[]).map((p) => ({
-        id: p.id,
-        permit_number: p.permit_number,
-        expiry_date: p.expiry_date,
-        project_name: (Array.isArray(p.projects) ? p.projects[0] : p.projects)?.name,
-      })))
+      const issuesByPermit = new Map<string, { issue_type: string; expiry_date: string | null }[]>()
+      ;((permitIssues.data ?? []) as { permit_id: string; issue_type: string; expiry_date: string | null }[]).forEach((i) => {
+        const list = issuesByPermit.get(i.permit_id) ?? []
+        list.push(i)
+        issuesByPermit.set(i.permit_id, list)
+      })
+      setExpiringPermits(((permits.data ?? []) as { id: string; permit_number: string; expiry_date: string | null; projects: { name: string }[] }[])
+        // The issue chain wins: closed permits and extended permits leave the queue
+        .filter((p) => {
+          const issues = issuesByPermit.get(p.id) ?? []
+          const status = permitChainStatus({ expiry_date: p.expiry_date }, issues as PermitIssue[])
+          const eff = effectivePermitExpiry({ expiry_date: p.expiry_date }, issues as PermitIssue[])
+          return (status === 'expiring' || status === 'expired') && eff !== null && eff <= permitHorizonStr
+        })
+        .map((p) => ({
+          id: p.id,
+          permit_number: p.permit_number,
+          expiry_date: effectivePermitExpiry({ expiry_date: p.expiry_date }, (issuesByPermit.get(p.id) ?? []) as PermitIssue[]),
+          project_name: (Array.isArray(p.projects) ? p.projects[0] : p.projects)?.name,
+        })))
       const byDay = new Map<string, number>()
       ;((trendRows.data ?? []) as { movement_date: string }[]).forEach((r) => {
         byDay.set(r.movement_date, (byDay.get(r.movement_date) ?? 0) + 1)

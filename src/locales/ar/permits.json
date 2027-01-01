@@ -7,7 +7,8 @@
   "status": {
     "valid": "ساري",
     "expiring": "قرب الانتهاء",
-    "expired": "منتهي"
+    "expired": "منتهي",
+    "closed": "مقفل"
   },
   "types": {
     "excavation": "حفر",
@@ -45,5 +46,19 @@
   "errors": {
     "projectRequired": "المشروع مطلوب",
     "numberRequired": "رقم التصريح مطلوب"
+  },
+  "issues": {
+    "title": "إصدارات التصريح",
+    "empty": "لا توجد إصدارات بعد.",
+    "add": "إضافة إصدار",
+    "type": "نوع الإصدار",
+    "number": "رقم الإصدار",
+    "attachments": "المرفقات",
+    "types": {
+      "new": "إصدار جديد",
+      "extension": "تمديد",
+      "completion": "شهادة إتمام أعمال",
+      "clearance": "شهادة إخلاء موقع"
+    }
   }
 }

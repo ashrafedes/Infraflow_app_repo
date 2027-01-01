@@ -155,5 +155,69 @@
       "submitted": "مُرسل للعميل",
       "approved": "معتمد من العميل"
     }
+  },
+  "requests": {
+    "title": "طلبات صرف المواد",
+    "new": "طلب جديد",
+    "newTitle": "طلب صرف مواد جديد",
+    "empty": "لا توجد طلبات صرف بعد.",
+    "number": "رقم الطلب",
+    "source": "المصدر",
+    "sourceType": "نوع المصدر",
+    "fromWarehouse": "من المستودع",
+    "supplierDirect": "مباشر من المورد",
+    "selectWarehouse": "اختر المستودع…",
+    "selectSupplier": "اختر المورد…",
+    "items": "المواد",
+    "planned": "المخطط",
+    "remainingCol": "المتبقي",
+    "qty": "الكمية",
+    "emptyItems": "أدخل كمية لبند واحد على الأقل",
+    "exceedsRemaining": "كمية تتجاوز المتبقي من بنود الأمر",
+    "noBoq": "لا توجد بنود مواد في جدول كميات أمر العمل",
+    "confirm": "تأكيد الاستلام",
+    "letter": "كتاب المستودع",
+    "letterTitle": "كتاب المستودع",
+    "letterBody": "نرجو التكرم بصرف المواد التالية للمقاول المذكور لصالح أمر العمل المشار إليه.",
+    "status": {
+      "pending": "معلّق",
+      "collected": "مستلَم",
+      "cancelled": "ملغي"
+    }
+  },
+  "billing": {
+    "title": "الفوترة",
+    "issueBill": "إصدار فاتورة",
+    "viewBill": "عرض الفاتورة",
+    "markBilled": "تمت الفوترة",
+    "blockedNoApproval": "الفوترة محجوبة حتى اعتماد الأز بلت من العميل.",
+    "needsHandover": "يجب وصول أمر العمل إلى مرحلة التسليم قبل الفوترة.",
+    "billTitle": "فاتورة / مستخلص",
+    "number": "رقم الفاتورة",
+    "total": "الإجمالي",
+    "status": {
+      "issued": "صادرة",
+      "billed": "مفوترة"
+    }
+  },
+  "payments": {
+    "title": "دفعات المقاول",
+    "record": "تسجيل دفعة",
+    "recordTitle": "تسجيل دفعة",
+    "empty": "لا توجد دفعات مسجلة بعد.",
+    "payable": "المستحق",
+    "paid": "المدفوع",
+    "remaining": "المتبقي",
+    "amount": "المبلغ",
+    "reference": "المرجع",
+    "statement": "كشف حساب",
+    "statementTitle": "كشف حساب مقاول",
+    "poNumber": "رقم التعميد",
+    "modelUnit": "أسعار وحدات",
+    "modelPercent": "‏{{pct}}% من الفاتورة"
+  },
+  "permitsSummary": {
+    "title": "التصاريح ({{count}})",
+    "viewAll": "عرض الكل"
   }
 }

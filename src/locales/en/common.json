@@ -65,7 +65,10 @@
     "selectPlaceholder": "Select...",
     "noContractor": "No contractor",
     "sar": "SAR",
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "supplier": "Supplier",
+    "client": "Client",
+    "notes": "Notes"
   },
   "status": {
     "active": "Active",

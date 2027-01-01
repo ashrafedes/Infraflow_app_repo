@@ -7,6 +7,11 @@ import { AssignmentPanel } from '@/components/contracts/AssignmentPanel'
 import { WorkOrderStatusPanel } from '@/components/WorkOrderStatusPanel'
 import { woStage } from '@/lib/workOrderStatus'
 import { WorkItemsPanel } from '@/components/WorkItemsPanel'
+import { AsBuiltPanel } from '@/components/AsBuiltPanel'
+import { BillingPanel } from '@/components/BillingPanel'
+import { MaterialRequestsPanel } from '@/components/MaterialRequestsPanel'
+import { PaymentsPanel } from '@/components/PaymentsPanel'
+import { WoPermitsSummary } from '@/components/WoPermitsSummary'
 import { AttachmentList } from '@/components/AttachmentList'
 import { Plus, Trash2, ArrowLeft, Upload } from 'lucide-react'
 import { BulkImportModal } from '@/components/import/BulkImportModal'
@@ -28,7 +33,6 @@ export function WorkOrderDetailPage() {
 
   const fetchData = async () => {
     if (!id) return
-    setLoading(true)
     const [woData, boqData, matData] = await Promise.all([
       supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').eq('id', id).single(),
       supabase.from('work_order_boq').select('*, materials!inner(item_number, short_description, uom)').eq('work_order_id', id).order('created_at').limit(500),
@@ -43,10 +47,12 @@ export function WorkOrderDetailPage() {
     } as WorkOrder)
     setBoq((boqData.data ?? []).map((b) => ({ ...b, ...b.materials, id: b.id })) as WorkOrderBOQ[])
     setMaterials((matData.data ?? []) as unknown as Material[])
-    setLoading(false)
   }
 
-  useEffect(() => { fetchData() }, [id])
+  useEffect(() => {
+    setLoading(true)
+    fetchData().finally(() => setLoading(false))
+  }, [id])
 
   const handleAddBoq = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,7 +103,12 @@ export function WorkOrderDetailPage() {
 
       <div className="card mb-6 p-6"><WorkOrderStatusPanel workOrderId={wo.id} status={wo.status} assigned={!!wo.contract_id} onChanged={fetchData} /></div>
       <div className="card mb-6 p-6"><WorkItemsPanel workOrderId={wo.id} projectId={wo.project_id} /></div>
+      <div className="card mb-6 p-6"><AsBuiltPanel workOrder={wo} onChanged={fetchData} /></div>
+      <div className="card mb-6 p-6"><BillingPanel workOrder={wo} onChanged={fetchData} /></div>
       <div className="card mb-6 p-6"><AssignmentPanel workOrder={wo} onAssigned={fetchData} /></div>
+      <div className="card mb-6 p-6"><MaterialRequestsPanel workOrder={wo} onChanged={fetchData} /></div>
+      <div className="card mb-6 p-6"><PaymentsPanel workOrder={wo} onChanged={fetchData} /></div>
+      <div className="card mb-6 p-6"><WoPermitsSummary workOrderId={wo.id} /></div>
 
       <h2 className="font-semibold mb-3">{t('workOrders:boq.title')}</h2>
       {boq.length === 0 ? (

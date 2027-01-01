@@ -12,6 +12,10 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { WorkOrderStatusPanel } from '@/components/WorkOrderStatusPanel'
 import { AsBuiltPanel } from '@/components/AsBuiltPanel'
+import { BillingPanel } from '@/components/BillingPanel'
+import { MaterialRequestsPanel } from '@/components/MaterialRequestsPanel'
+import { PaymentsPanel } from '@/components/PaymentsPanel'
+import { WoPermitsSummary } from '@/components/WoPermitsSummary'
 import { woStage, woStatusColors } from '@/lib/workOrderStatus'
 import { cn, formatMoney } from '@/lib/utils'
 import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Contractor, Material } from '@/types'
@@ -61,7 +65,6 @@ export function WorkOrdersPage() {
   }, [])
 
   const fetchData = async () => {
-    setLoading(true)
     const [wo, pr, wl, con, mat, sum] = await Promise.all([
       supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').order('work_order_number').limit(1000),
       supabase.from('projects').select('*').eq('is_active', true).order('name').limit(500),
@@ -97,10 +100,12 @@ export function WorkOrdersPage() {
     setLocations((wl.data ?? []) as WorkLocation[])
     setContractors((con.data ?? []) as Contractor[])
     setMaterials((mat.data ?? []) as unknown as Material[])
-    setLoading(false)
   }
 
-  useEffect(() => { fetchData(); fetchValues() }, [fetchValues])
+  useEffect(() => {
+    setLoading(true)
+    Promise.all([fetchData(), fetchValues()]).finally(() => setLoading(false))
+  }, [fetchValues])
 
   // Auto-select first WO if none selected
   useEffect(() => {
@@ -552,7 +557,15 @@ export function WorkOrdersPage() {
 
               <div className="card p-6"><AsBuiltPanel workOrder={selectedWo} onChanged={fetchData} /></div>
 
+              <div className="card p-6"><BillingPanel workOrder={selectedWo} onChanged={fetchData} /></div>
+
               <div className="card p-6"><AssignmentPanel workOrder={selectedWo} onAssigned={fetchData} /></div>
+
+              <div className="card p-6"><MaterialRequestsPanel workOrder={selectedWo} onChanged={fetchData} /></div>
+
+              <div className="card p-6"><PaymentsPanel workOrder={selectedWo} onChanged={fetchData} /></div>
+
+              <div className="card p-6"><WoPermitsSummary workOrderId={selectedWo.id} /></div>
 
               {/* BOQ Grid */}
               <div className="card p-6">

@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, LoadingSpinner, Alert, DirtyBadge, ConfirmDialog } from '@/components/ui'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Plus, Save, Trash2, FileText } from 'lucide-react'
 import { Datasheet, textCellEditor, checkboxCell, readOnlyCell } from '@/components/grid/Datasheet'
 import { MobileCardList } from '@/components/grid/MobileCardList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
@@ -148,15 +149,27 @@ export function ContractorsPage() {
     { key: 'contact_info', name: t('common:labels.contactPerson'), width: 320, resizable: true, editable: true, renderEditCell: textCellEditor<ContractorRow>(), renderCell: readOnlyCell<ContractorRow>((v) => (v as string) || '—') },
     { key: 'is_active', name: t('common:labels.isActive'), width: 70, renderCell: checkboxCell<ContractorRow>() },
     {
-      key: '_actions', name: '', width: 50, sortable: false, resizable: false,
+      key: '_actions', name: '', width: 110, sortable: false, resizable: false,
       renderCell: ({ row }) => (
-        <button
-          onClick={(e) => { e.stopPropagation(); setDeleteId(row._isNew ? (row._tempId ?? row.id) : row.id) }}
-          className="text-gray-400 hover:text-red-600"
-          title={t('common:buttons.delete')}
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          {!row._isNew && (
+            <Link
+              to={`/contractors/${row.id}/statement`}
+              onClick={(e) => e.stopPropagation()}
+              className="text-gray-400 hover:text-brand-600"
+              title={t('masterData:contractors.statement')}
+            >
+              <FileText className="h-4 w-4" />
+            </Link>
+          )}
+          <button
+            onClick={(e) => { e.stopPropagation(); setDeleteId(row._isNew ? (row._tempId ?? row.id) : row.id) }}
+            className="text-gray-400 hover:text-red-600"
+            title={t('common:buttons.delete')}
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       ),
     },
   ], [t])

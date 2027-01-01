@@ -523,7 +523,7 @@ export interface Permit {
 // Attachment Types
 // ============================================================================
 
-export type AttachmentEntityType = 'work_order' | 'movement' | 'permit' | 'contract'
+export type AttachmentEntityType = 'work_order' | 'movement' | 'permit' | 'contract' | 'permit_issue' | 'material_request' | 'invoice'
 
 export interface Attachment {
   id: string
@@ -615,3 +615,94 @@ export interface ProjectCosts {
 }
 
 export type ProjectProgressStatus = 'on_track' | 'at_risk' | 'behind' | 'unknown'
+
+// ============================================================================
+// Workflow chain — permit issues, material requests, billing, payments
+// ============================================================================
+
+export type PermitIssueType = 'new' | 'extension' | 'completion' | 'clearance'
+
+export interface PermitIssue {
+  id: string
+  company_id: string
+  permit_id: string
+  issue_type: PermitIssueType
+  issue_number: string | null
+  issue_date: string | null
+  expiry_date: string | null
+  authority: string | null
+  notes: string | null
+  created_by: string | null
+  created_at: string
+}
+
+/** Derived from the permit's issue chain; 'closed' once a clearance certificate exists. */
+export type PermitChainStatus = PermitStatus | 'closed'
+
+export type MaterialRequestStatus = 'pending' | 'collected' | 'cancelled'
+export type MaterialRequestSource = 'warehouse' | 'supplier_direct'
+
+export interface MaterialRequest {
+  id: string
+  company_id: string
+  work_order_id: string
+  request_number: string
+  source_type: MaterialRequestSource
+  warehouse_id: string | null
+  supplier_id: string | null
+  status: MaterialRequestStatus
+  movement_id: string | null
+  created_by: string | null
+  created_at: string
+  collected_at: string | null
+  collected_by: string | null
+  // joined fields
+  warehouse_name?: string
+  supplier_name?: string
+  items?: MaterialRequestItem[]
+}
+
+export interface MaterialRequestItem {
+  id: string
+  company_id: string
+  material_request_id: string
+  material_id: string
+  qty: number
+  // joined fields
+  item_number?: string
+  short_description?: string
+  uom?: string
+}
+
+export interface Invoice {
+  id: string
+  company_id: string
+  work_order_id: string
+  invoice_number: string
+  total: number
+  status: 'issued' | 'billed'
+  issued_by: string | null
+  issued_at: string
+  billed_at: string | null
+}
+
+export interface InvoiceItem {
+  id: string
+  invoice_id: string
+  activity_id: string
+  qty: number
+  unit_price: number
+}
+
+export interface ContractorPayment {
+  id: string
+  company_id: string
+  work_order_id: string
+  contractor_id: string
+  amount: number
+  paid_at: string
+  reference: string | null
+  note: string | null
+  created_by: string | null
+  created_at: string
+}

@@ -3,17 +3,21 @@ import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, Alert, DirtyBadge } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
+import { PermitIssuesPanel } from '@/components/PermitIssuesPanel'
+import { effectivePermitExpiry, permitChainStatus } from '@/lib/permitChain'
 import { Plus, Save, Trash2, Search } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
 import { cn, formatDate } from '@/lib/utils'
-import type { Permit, PermitType, PermitStatus, Project, WorkOrder } from '@/types'
+import type { Permit, PermitType, PermitStatus, PermitChainStatus, PermitIssue, Project, WorkOrder } from '@/types'
 
-const statusColors: Record<PermitStatus, string> = {
+const statusColors: Record<PermitChainStatus, string> = {
   valid: 'badge-green',
   expiring: 'badge-yellow',
   expired: 'badge-red',
+  closed: 'badge-gray',
 }
+const CHAIN_STATUSES: PermitChainStatus[] = ['valid', 'expiring', 'expired', 'closed']
 
 const PERMIT_TYPES: PermitType[] = ['excavation', 'municipality', 'coordination', 'other']
 
@@ -41,6 +45,8 @@ interface PermitRow extends Permit {
   _dirty?: boolean
 }
 
+type IssuesByPermit = Map<string, PermitIssue[]>
+
 const emptyCreateForm = {
   project_id: '', work_order_id: '', permit_type: 'excavation' as PermitType,
   authority: '', permit_number: '', issue_date: '', expiry_date: '',
@@ -65,15 +71,18 @@ export function PermitsPage() {
   const [createModalOpen, setCreateModalOpen] = useState(false)
   const [createForm, setCreateForm] = useState(emptyCreateForm)
 
+  const [issuesByPermit, setIssuesByPermit] = useState<IssuesByPermit>(new Map())
+
   const fetchData = useCallback(async () => {
     setLoading(true)
-    const [permits, pr, wo] = await Promise.all([
+    const [permits, pr, wo, issues] = await Promise.all([
       supabase.from('permits')
         .select('*, projects!inner(name, code), work_orders(work_order_number)')
         .order('expiry_date', { ascending: true, nullsFirst: false })
         .limit(1000),
       supabase.from('projects').select('*').eq('is_active', true).order('name').limit(500),
       supabase.from('work_orders').select('id, project_id, work_order_number').order('work_order_number').limit(1000),
+      supabase.from('permit_issues').select('*').order('created_at').limit(5000),
     ])
 
     if (permits.error) setError(permits.error.message)
@@ -86,8 +95,24 @@ export function PermitsPage() {
     setRows(flat)
     setProjects((pr.data ?? []) as Project[])
     setWorkOrders((wo.data ?? []) as WorkOrder[])
+    const byPermit: IssuesByPermit = new Map()
+    ;((issues.data ?? []) as PermitIssue[]).forEach((i) => {
+      const list = byPermit.get(i.permit_id) ?? []
+      list.push(i)
+      byPermit.set(i.permit_id, list)
+    })
+    setIssuesByPermit(byPermit)
     setLoading(false)
   }, [])
+
+  const chainStatus = useCallback(
+    (p: Permit) => permitChainStatus(p, issuesByPermit.get(p.id) ?? []),
+    [issuesByPermit]
+  )
+  const chainExpiry = useCallback(
+    (p: Permit) => effectivePermitExpiry(p, issuesByPermit.get(p.id) ?? []),
+    [issuesByPermit]
+  )
 
   useEffect(() => { fetchData() }, [fetchData])
 
@@ -98,7 +123,7 @@ export function PermitsPage() {
   const filteredRows = useMemo(() => {
     let result = rows
     if (projectFilter) result = result.filter((r) => r.project_id === projectFilter)
-    if (statusFilter) result = result.filter((r) => permitStatus(r.expiry_date) === statusFilter)
+    if (statusFilter) result = result.filter((r) => chainStatus(r) === statusFilter)
     const q = search.trim().toLowerCase()
     if (q) {
       result = result.filter((r) =>
@@ -109,7 +134,7 @@ export function PermitsPage() {
       )
     }
     return result
-  }, [rows, search, projectFilter, statusFilter])
+  }, [rows, search, projectFilter, statusFilter, chainStatus])
 
   // Work orders for the create form, scoped to the chosen project when set
   const createFormWos = useMemo(
@@ -240,7 +265,7 @@ export function PermitsPage() {
             </select>
             <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input">
               <option value="">{t('permits:allStatuses')}</option>
-              {(['valid', 'expiring', 'expired'] as PermitStatus[]).map((s) => (
+              {CHAIN_STATUSES.map((s) => (
                 <option key={s} value={s}>{t(`permits:status.${s}`)}</option>
               ))}
             </select>
@@ -261,14 +286,14 @@ export function PermitsPage() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-medium text-sm">{permit.permit_number}</span>
-                        <span className={cn('badge text-xs', statusColors[permitStatus(permit.expiry_date)])}>
-                          {t(`permits:status.${permitStatus(permit.expiry_date)}`)}
+                        <span className={cn('badge text-xs', statusColors[chainStatus(permit)])}>
+                          {t(`permits:status.${chainStatus(permit)}`)}
                         </span>
                       </div>
                       <div className="text-xs text-gray-500 mt-1">{t(`permits:types.${permit.permit_type}`)}{permit.authority ? ` — ${permit.authority}` : ''}</div>
                       <div className="text-xs text-gray-500 mt-0.5">{permit.project_name}</div>
-                      {permit.expiry_date && (
-                        <div className="text-xs text-gray-400 mt-0.5">{formatDate(permit.expiry_date)} · {expiryHint(permit.expiry_date)}</div>
+                      {chainStatus(permit) !== 'closed' && chainExpiry(permit) && (
+                        <div className="text-xs text-gray-400 mt-0.5">{formatDate(chainExpiry(permit))} · {expiryHint(chainExpiry(permit))}</div>
                       )}
                       {permit._dirty && <DirtyBadge dirty />}
                     </button>
@@ -288,13 +313,13 @@ export function PermitsPage() {
                   <div>
                     <div className="flex items-center gap-3">
                       <h2 className="text-xl font-semibold">{selectedPermit.permit_number}</h2>
-                      <span className={cn('badge text-xs', statusColors[permitStatus(selectedPermit.expiry_date)])}>
-                        {t(`permits:status.${permitStatus(selectedPermit.expiry_date)}`)}
+                      <span className={cn('badge text-xs', statusColors[chainStatus(selectedPermit)])}>
+                        {t(`permits:status.${chainStatus(selectedPermit)}`)}
                       </span>
                     </div>
                     <p className="text-sm text-gray-500">{selectedPermit.project_name}{selectedPermit.work_order_number ? ` — ${selectedPermit.work_order_number}` : ''}</p>
-                    {selectedPermit.expiry_date && (
-                      <p className="text-xs text-gray-400 mt-0.5">{expiryHint(selectedPermit.expiry_date)}</p>
+                    {chainStatus(selectedPermit) !== 'closed' && chainExpiry(selectedPermit) && (
+                      <p className="text-xs text-gray-400 mt-0.5">{expiryHint(chainExpiry(selectedPermit))}</p>
                     )}
                   </div>
                   {isCompanyAdmin && (
@@ -393,6 +418,8 @@ export function PermitsPage() {
 
                 {selectedPermit._dirty && <div className="mt-3"><DirtyBadge dirty /></div>}
               </div>
+
+              <PermitIssuesPanel permitId={selectedPermit.id} />
 
               <AttachmentList entityType="permit" entityId={selectedPermit.id} />
             </div>

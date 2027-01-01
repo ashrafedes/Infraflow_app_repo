@@ -48,6 +48,7 @@ export function ProjectDetailPage() {
   const [milestones, setMilestones] = useState<MilestoneRow[]>([])
   const [progress, setProgress] = useState<ActivityProgress[]>([])
   const [woProgressAvg, setWoProgressAvg] = useState<number | null>(null)
+  const [woQtyByActivity, setWoQtyByActivity] = useState<Map<string, number>>(new Map())
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('activities')
   const [error, setError] = useState<string | null>(null)
@@ -58,12 +59,13 @@ export function ProjectDetailPage() {
 
   const fetchData = useCallback(async () => {
     if (!id) return
-    const [pr, act, ms, ap, wo] = await Promise.all([
+    const [pr, act, ms, ap, wo, woItems] = await Promise.all([
       supabase.from('projects').select('*').eq('id', id).single(),
       supabase.from('activities').select('*').eq('project_id', id).order('sequence').limit(500),
       supabase.from('milestones').select('*').eq('project_id', id).order('planned_date').limit(500),
       supabase.from('v_activity_progress').select('*').eq('project_id', id).order('sequence').limit(500),
       supabase.from('v_wo_material_summary').select('work_order_id, boq_quantity, consumed_quantity').eq('project_id', id).limit(2000),
+      supabase.from('work_order_items').select('activity_id, qty').eq('project_id', id).limit(5000),
     ])
     setProject((pr.data ?? null) as Project | null)
     setDetails((pr.data ?? {}) as Partial<Project>)
@@ -84,6 +86,12 @@ export function ProjectDetailPage() {
     } else {
       setWoProgressAvg(null)
     }
+    // WO-planned quantities per activity — denominator when the BOQ target is unset
+    const woQty = new Map<string, number>()
+    ;((woItems.data ?? []) as { activity_id: string; qty: number }[]).forEach((i) => {
+      woQty.set(i.activity_id, (woQty.get(i.activity_id) ?? 0) + Number(i.qty))
+    })
+    setWoQtyByActivity(woQty)
     setLoading(false)
   }, [id])
 
@@ -92,7 +100,7 @@ export function ProjectDetailPage() {
   const progressMap = useMemo(() => new Map(progress.map((p) => [p.activity_id, p])), [progress])
 
   const { actualPct, planPct, status } = useMemo(() => {
-    const actual = computeProjectProgress(progress, woProgressAvg)
+    const actual = computeProjectProgress(progress, woProgressAvg, woQtyByActivity)
     const planned = plannedPct(project?.start_date ?? null, project?.end_date ?? null)
     let st: ProjectProgressStatus = 'unknown'
     if (actual != null && planned != null) {
@@ -100,7 +108,7 @@ export function ProjectDetailPage() {
       st = variance >= -5 ? 'on_track' : variance > -15 ? 'at_risk' : 'behind'
     }
     return { actualPct: actual, planPct: planned, status: st }
-  }, [progress, woProgressAvg, project])
+  }, [progress, woProgressAvg, woQtyByActivity, project])
 
   const overdueMilestone = useMemo(
     () => milestones.find((m) => milestoneStatus(m) === 'overdue'),

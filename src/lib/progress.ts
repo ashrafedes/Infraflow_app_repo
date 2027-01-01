@@ -4,16 +4,25 @@ import type { ActivityProgress, Milestone, ProjectProgressStatus } from '@/types
 // Phase 4 — progress computation (single source of truth)
 // ============================================================================
 
-/** Project actual % = quantity-weighted activity progress. Falls back to WO progress average when no activities. */
+/**
+ * Project actual % = quantity-weighted activity progress.
+ * An activity without a BOQ target falls back to the quantity planned for it
+ * across the project's work orders (woQtyByActivity), so progress never reads
+ * a misleading 0%. Falls back to the WO progress average when no denominators
+ * exist at all.
+ */
 export function computeProjectProgress(
   activities: ActivityProgress[],
-  woProgressAvg: number | null
+  woProgressAvg: number | null,
+  woQtyByActivity?: Map<string, number>
 ): number | null {
-  const withTarget = activities.filter((a) => a.target_qty > 0)
+  const effTarget = (a: ActivityProgress) =>
+    a.target_qty > 0 ? a.target_qty : (woQtyByActivity?.get(a.activity_id) ?? 0)
+  const withTarget = activities.filter((a) => effTarget(a) > 0)
   if (withTarget.length > 0) {
-    const totalTarget = withTarget.reduce((a, b) => a + b.target_qty, 0)
-    const weighted = withTarget.reduce((a, b) => a + Math.min(b.progress_pct, 100) * b.target_qty, 0)
-    return totalTarget > 0 ? weighted / totalTarget : null
+    const totalTarget = withTarget.reduce((s, a) => s + effTarget(a), 0)
+    const doneCapped = withTarget.reduce((s, a) => s + Math.min(a.done_qty, effTarget(a)), 0)
+    return totalTarget > 0 ? (doneCapped / totalTarget) * 100 : null
   }
   return woProgressAvg
 }
