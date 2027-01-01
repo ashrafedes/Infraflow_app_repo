@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { OPEN_WO_STATUSES } from '@/lib/workOrderStatus'
 import { LoadingSpinner } from '@/components/ui'
 import { formatDate, formatNumber, cn } from '@/lib/utils'
 import { computeProjectProgress, plannedPct, varianceStatus } from '@/lib/progress'
-import type { ActivityProgress, Project, ProjectCosts, ProjectProgressStatus } from '@/types'
+import type { ActivityProgress, Project, ProjectCosts, ProjectProgressStatus, WorkOrderStatus } from '@/types'
 
 function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
   const csv = [headers.join(','), ...rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n')
@@ -225,8 +226,8 @@ export function ProjectControlReport({ search }: { search: string }) {
       })
       const costMap = new Map(((costs.data ?? []) as ProjectCosts[]).map((c) => [c.project_id, c]))
       const openWoMap = new Map<string, number>()
-      ;((wos.data ?? []) as { project_id: string; status: string }[]).forEach((w) => {
-        if (w.status === 'active') openWoMap.set(w.project_id, (openWoMap.get(w.project_id) ?? 0) + 1)
+      ;((wos.data ?? []) as { project_id: string; status: WorkOrderStatus }[]).forEach((w) => {
+        if (OPEN_WO_STATUSES.includes(w.status)) openWoMap.set(w.project_id, (openWoMap.get(w.project_id) ?? 0) + 1)
       })
       const woByProject = new Map<string, Map<string, { boq: number; used: number }>>()
       ;((woProg.data ?? []) as { project_id: string; work_order_id: string; boq_quantity: number; consumed_quantity: number }[]).forEach((w) => {

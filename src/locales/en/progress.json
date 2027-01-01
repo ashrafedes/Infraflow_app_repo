@@ -101,7 +101,8 @@
       "boqValue": "BOQ Value",
       "openWos": "Open WOs",
       "expiringPermits": "Permits ≤30d",
-      "overdueMilestones": "Overdue MS"
+      "overdueMilestones": "Overdue MS",
+      "woStatuses": "Work Orders by Status"
     }
   },
   "reports": {

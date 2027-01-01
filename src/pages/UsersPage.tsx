@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { OPEN_WO_STATUSES } from '@/lib/workOrderStatus'
 import { useAuth } from '@/contexts/AuthContext'
 import { useSubscription } from '@/contexts/SubscriptionContext'
 import { PageHeader, Modal, ConfirmDialog, LoadingSpinner, Alert, SideDrawer, DirtyBadge } from '@/components/ui'
@@ -219,7 +220,7 @@ export function UsersPage() {
       supabase.from('projects').select('*').eq('is_active', true).order('name'),
       supabase.from('work_locations').select('*').eq('is_active', true).order('name'),
       supabase.from('warehouses').select('*').eq('is_active', true).order('name'),
-      supabase.from('work_orders').select('*').eq('status', 'active').order('work_order_number'),
+      supabase.from('work_orders').select('*').in('status', OPEN_WO_STATUSES).order('work_order_number'),
     ])
     setScopes((sc.data ?? []) as UserScopeAssignment[])
     setScopeProjects((pr.data ?? []) as unknown as Project[])

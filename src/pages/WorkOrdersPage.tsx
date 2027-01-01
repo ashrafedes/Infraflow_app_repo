@@ -10,22 +10,10 @@ import { WorkItemsPanel } from '@/components/WorkItemsPanel'
 import { AttachmentList } from '@/components/AttachmentList'
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts'
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges'
+import { WorkOrderStatusPanel } from '@/components/WorkOrderStatusPanel'
+import { normalizeWoStatus, woStatusColors } from '@/lib/workOrderStatus'
 import { cn, formatMoney } from '@/lib/utils'
 import type { WorkOrder, WorkOrderStatus, Project, WorkLocation, Contractor, Material } from '@/types'
-
-const statusColors: Record<string, string> = {
-  active: 'badge-green',
-  completed: 'badge-blue',
-  cancelled: 'badge-red',
-  on_hold: 'badge-yellow',
-}
-
-const STATUS_OPTIONS: { value: WorkOrderStatus; label: string }[] = [
-  { value: 'active', label: 'Active' },
-  { value: 'completed', label: 'Completed' },
-  { value: 'on_hold', label: 'On Hold' },
-  { value: 'cancelled', label: 'Cancelled' },
-]
 
 interface WorkOrderRow extends WorkOrder {
   _dirty?: boolean
@@ -148,7 +136,6 @@ export function WorkOrdersPage() {
         project_id: row.project_id,
         work_location_id: row.work_location_id,
         supervisor: row.supervisor,
-        status: row.status,
         contractor_id: row.contractor_id || null,
         contract_id: row.contract_id,
         assigned_at: row.assigned_at,
@@ -225,7 +212,7 @@ export function WorkOrdersPage() {
       work_location_id: createForm.work_location_id,
       supervisor: createForm.supervisor.trim(),
       contractor_id: createForm.contractor_id || null,
-      status: 'active' as WorkOrderStatus,
+      status: 'not_started' as WorkOrderStatus,
       start_date: createForm.start_date || null,
       end_date: createForm.end_date || null,
       class: createForm.class || null,
@@ -332,7 +319,7 @@ export function WorkOrdersPage() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-medium text-sm">{wo.work_order_number}</span>
-                        <span className={cn('badge text-xs', statusColors[wo.status])}>{t(`common:status.${wo.status}`)}</span>
+                        <span className={cn('badge text-xs', woStatusColors[wo.status])}>{t(`common:status.${normalizeWoStatus(wo.status)}`)}</span>
                       </div>
                       {wo.site_code && (
                         <div className="text-xs text-gray-500 mt-1 font-mono">{wo.site_code}</div>
@@ -532,16 +519,6 @@ export function WorkOrdersPage() {
                     )}
                   </div>
                   <div>
-                    <label className="label">{t('workOrders:detail.status')}</label>
-                    <select
-                      value={selectedWo.status}
-                      onChange={(e) => handleHeaderFieldChange('status', e.target.value as WorkOrderStatus)}
-                      className="input"
-                    >
-                      {STATUS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{t(`common:status.${o.value}`)}</option>)}
-                    </select>
-                  </div>
-                  <div>
                     <label className="label">{t('workOrders:detail.startDate')}</label>
                     <input
                       type="date"
@@ -562,6 +539,10 @@ export function WorkOrdersPage() {
                 </div>
 
                 {isHeaderDirty && <div className="mt-3"><DirtyBadge dirty /></div>}
+              </div>
+
+              <div className="card p-6">
+                <WorkOrderStatusPanel workOrderId={selectedWo.id} status={selectedWo.status} onChanged={fetchData} />
               </div>
 
               <div className="card p-6">

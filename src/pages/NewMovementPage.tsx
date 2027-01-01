@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '@/lib/supabase'
+import { OPEN_WO_STATUSES } from '@/lib/workOrderStatus'
 import { useAuth } from '@/contexts/AuthContext'
 import { LoadingSpinner, Alert, DirtyBadge, Modal } from '@/components/ui'
 import { SearchableCombobox, type ComboboxItem } from '@/components/combobox/SearchableCombobox'
@@ -151,7 +152,7 @@ export function NewMovementPage() {
   const fetchRefData = useCallback(async () => {
       const [wh, wo, sup, con, mat] = await Promise.all([
         supabase.from('warehouses').select('*').eq('is_active', true).order('name').limit(500),
-        supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').eq('status', 'active').order('work_order_number').limit(1000),
+        supabase.from('work_orders').select('*, projects!inner(name, code), work_locations!inner(name, code), contractors(name)').in('status', OPEN_WO_STATUSES).order('work_order_number').limit(1000),
         supabase.from('suppliers').select('*').eq('is_active', true).order('name').limit(500),
         supabase.from('contractors').select('*').eq('is_active', true).order('name').limit(500),
         supabase.from('materials').select('*').eq('is_active', true).order('item_number').limit(1000),

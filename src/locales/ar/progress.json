@@ -101,7 +101,8 @@
       "boqValue": "قيمة BOQ",
       "openWos": "أوامر عمل مفتوحة",
       "expiringPermits": "تصاريح ≤30ي",
-      "overdueMilestones": "معالم متأخرة"
+      "overdueMilestones": "معالم متأخرة",
+      "woStatuses": "أوامر العمل حسب الحالة"
     }
   },
   "reports": {

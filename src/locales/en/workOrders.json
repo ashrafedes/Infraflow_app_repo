@@ -86,7 +86,7 @@
     "contractor": "Contractor",
     "startDate": "Start Date",
     "endDate": "End Date",
-    "statusDefault": "Status defaults to \"Active\". You can change it later from the detail panel.",
+    "statusDefault": "New work orders start as \"Not Started\".",
     "selectProject": "Select project...",
     "selectLocation": "Select location...",
     "noContractor": "No contractor",
@@ -123,5 +123,15 @@
     "select": "Select a project BOQ item...",
     "add": "Add Item",
     "invalid": "Select an item and enter a quantity greater than 0"
+  },
+  "lifecycle": {
+    "title": "Work Status",
+    "moveTo": "Move to {{status}}",
+    "moveBack": "Move back to...",
+    "resume": "Resume ({{status}})",
+    "hold": "Put on hold",
+    "cancel": "Cancel work",
+    "reason": "Reason",
+    "history": "Status history"
   }
 }

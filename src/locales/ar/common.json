@@ -80,7 +80,13 @@
     "pending": "قيد الانتظار",
     "approved": "معتمد",
     "rejected": "مرفوض",
-    "expired": "منتهي"
+    "expired": "منتهي",
+    "not_started": "لم يبدأ",
+    "in_progress": "تحت التنفيذ",
+    "pat": "PAT",
+    "handover": "تسليم",
+    "under_billing": "تحت الفوترة",
+    "billed": "مفوتر"
   },
   "movementTypes": {
     "receive_to_warehouse": "استلام إلى المخزن",

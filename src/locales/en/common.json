@@ -80,7 +80,13 @@
     "pending": "Pending",
     "approved": "Approved",
     "rejected": "Rejected",
-    "expired": "Expired"
+    "expired": "Expired",
+    "not_started": "Not Started",
+    "in_progress": "In Progress",
+    "pat": "PAT",
+    "handover": "Handover",
+    "under_billing": "Under Billing",
+    "billed": "Billed"
   },
   "movementTypes": {
     "receive_to_warehouse": "Receive to Warehouse",

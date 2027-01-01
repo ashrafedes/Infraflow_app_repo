@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { supabase } from '@/lib/supabase'
+import { OPEN_WO_STATUSES } from '@/lib/workOrderStatus'
 import { useAuth } from '@/contexts/AuthContext'
 import { PageHeader, LoadingSpinner, FeatureGate, LockedState } from '@/components/ui'
 import { FEATURES } from '@/lib/entitlements'
@@ -52,12 +53,12 @@ export function Dashboard() {
           .select('*')
           .order('current_balance', { ascending: true })
           .limit(1000),
-        supabase.from('work_orders').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+        supabase.from('work_orders').select('id', { count: 'exact', head: true }).in('status', OPEN_WO_STATUSES),
         supabase.from('materials').select('id', { count: 'exact', head: true }).eq('is_active', true),
         supabase.from('material_movements').select('id', { count: 'exact', head: true }),
         supabase.from('material_movements').select('movement_date').gte('movement_date', sinceStr).limit(5000),
         supabase.from('materials').select('id, unit_cost').not('unit_cost', 'is', null),
-        supabase.from('work_orders').select('id').eq('status', 'active').limit(1000),
+        supabase.from('work_orders').select('id').in('status', OPEN_WO_STATUSES).limit(1000),
         supabase.from('v_wo_material_summary').select('work_order_id, project_id, boq_quantity, consumed_quantity').limit(10000),
         supabase.from('permits').select('id, permit_number, permit_type, expiry_date, projects(name)').eq('is_active', true).lte('expiry_date', permitHorizonStr).order('expiry_date').limit(50),
         supabase.from('projects').select('id, code, name, client, start_date, end_date, status').eq('is_active', true).limit(500),

@@ -10,7 +10,10 @@ export type AdjustmentType = 'increase' | 'decrease'
 
 export type WarehouseType = 'main' | 'sub'
 
-export type WorkOrderStatus = 'active' | 'completed' | 'cancelled' | 'on_hold'
+export type WorkOrderStatus =
+  | 'active' // legacy value, same as in_progress
+  | 'not_started' | 'in_progress' | 'completed' | 'pat' | 'handover' | 'under_billing' | 'billed'
+  | 'on_hold' | 'cancelled'
 
 export type ScopeType = 'project' | 'work_location' | 'warehouse' | 'work_order'
 
