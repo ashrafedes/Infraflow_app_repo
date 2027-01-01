@@ -15,7 +15,7 @@ import type { Contract, WorkOrder } from '@/types'
  * PO / Assignment Letter and records the stage in the status history.
  * For percentage-model contracts the percentage is entered HERE per PO.
  */
-export function AssignmentPanel({ workOrder, refresh, onAssigned }: { workOrder: WorkOrder; refresh?: number; onAssigned: () => void }) {
+export function AssignmentPanel({ workOrder, refresh, onAssigned }: { workOrder: WorkOrder; refresh?: number; onAssigned: () => void | Promise<void> }) {
   const { t } = useTranslation(['contracts', 'workOrders', 'common'])
   const { profile } = useAuth()
   const canAssign = profile?.role === 'company_admin' || profile?.role === 'project_manager'
@@ -50,10 +50,10 @@ export function AssignmentPanel({ workOrder, refresh, onAssigned }: { workOrder:
       p_contract_id: chosen.id,
       p_po_percentage: needsPct ? pct : null,
     })
-    setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setBusy(false); return }
     setPoPct('')
-    onAssigned()
+    await onAssigned()
+    setBusy(false)
   }
 
   return (

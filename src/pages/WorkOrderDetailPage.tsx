@@ -63,13 +63,13 @@ export function WorkOrderDetailPage() {
       planned_quantity: parseFloat(form.planned_quantity),
     })
     if (error) { setError(error.message); return }
-    setModalOpen(false); setForm({ material_id: '', planned_quantity: '' }); fetchData()
+    setModalOpen(false); setForm({ material_id: '', planned_quantity: '' }); await fetchData()
   }
 
   const handleDeleteBoq = async () => {
     if (!deleteId) return
     await supabase.from('work_order_boq').delete().eq('id', deleteId)
-    setDeleteId(null); fetchData()
+    setDeleteId(null); await fetchData()
   }
 
   if (loading) return <LoadingSpinner />

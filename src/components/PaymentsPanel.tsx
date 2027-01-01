@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { Plus, FileText, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert, Modal } from '@/components/ui'
+import { Alert, Modal, PanelLoading } from '@/components/ui'
 import { formatDate, formatMoney } from '@/lib/utils'
 import type { Contract, ContractorPayment, WorkOrder } from '@/types'
 
@@ -22,7 +22,7 @@ export interface PayableInfo {
  * quantities: unit_price → Σ qty x contractor rate; percentage → the PO's own
  * percentage (work_orders.po_percentage) x billed client value.
  */
-export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void }) {
+export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void | Promise<void> }) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canPay = CAN_PAY.has(profile?.role ?? '')
@@ -83,7 +83,7 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
     if (err) { setError(err.message); return }
     setModalOpen(false)
     setForm({ paid_at: new Date().toISOString().slice(0, 10), amount: '', reference: '', note: '' })
-    load(); onChanged?.()
+    await load(); await onChanged?.()
   }
 
   const removePayment = async (id: string) => {
@@ -91,7 +91,7 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
     const { error: err } = await supabase.from('contractor_payments').delete().eq('id', id)
     setBusy(false)
     if (err) setError(err.message)
-    else { load(); onChanged?.() }
+    else { await load(); await onChanged?.() }
   }
 
   if (!workOrder.contractor_id) return null
@@ -147,7 +147,7 @@ export function PaymentsPanel({ workOrder, refresh, onChanged }: { workOrder: Wo
       </div>
 
       {loading ? (
-        <p className="py-2 text-sm text-gray-400">{t('common:messages.loading')}</p>
+        <PanelLoading />
       ) : payments.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('workOrders:payments.empty')}</p>
       ) : (

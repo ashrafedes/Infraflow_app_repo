@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { FileText, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert, Modal } from '@/components/ui'
+import { Alert, Modal, PanelLoading } from '@/components/ui'
 import { formatDate, formatNumber } from '@/lib/utils'
 import type { MaterialRequest, MaterialRequestItem, Supplier, Warehouse, WorkOrder, WorkOrderBOQ } from '@/types'
 
@@ -38,7 +38,7 @@ const statusBadge: Record<string, string> = {
  * (capped at the remaining quantity), print the warehouse letter, and
  * confirm collection — which records the ISSUE movement.
  */
-export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void }) {
+export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void | Promise<void> }) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canManage = CAN_MANAGE.has(profile?.role ?? '')
@@ -144,7 +144,7 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
     if (err) setError(err.message)
     setBusy(false)
     await load()
-    onChanged?.()
+    await onChanged?.()
     return !err
   }
 
@@ -200,7 +200,7 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
     setNewDisbId(data as string)
     setIssueReq(null)
     await load()
-    onChanged?.()
+    await onChanged?.()
   }
 
   const closeShort = async (e: React.FormEvent) => {
@@ -233,7 +233,7 @@ export function MaterialRequestsPanel({ workOrder, refresh, onChanged }: { workO
       )}
 
       {loading ? (
-        <p className="py-2 text-sm text-gray-400">{t('common:messages.loading')}</p>
+        <PanelLoading />
       ) : requests.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('workOrders:requests.empty')}</p>
       ) : (

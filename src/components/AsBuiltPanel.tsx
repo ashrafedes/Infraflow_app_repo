@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { CheckCircle2, Send, XCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert } from '@/components/ui'
+import { Alert, PanelLoading } from '@/components/ui'
 import { cn, formatDate, formatMoney } from '@/lib/utils'
 import { normalizeWoStatus } from '@/lib/workOrderStatus'
 import type { Activity, AsBuilt, AsBuiltStatus, WorkOrder, WorkOrderItem } from '@/types'
@@ -23,7 +23,7 @@ interface Row {
  * Draft → Submitted → Client Approved / rejected back to draft.
  * Quantities default from the site's recorded daily progress.
  */
-export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged: () => void }) {
+export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged: () => void | Promise<void> }) {
   const { t, i18n } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canEdit = EDIT_ROLES.includes(profile?.role ?? '')
@@ -92,7 +92,7 @@ export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
     const { error: err } = await supabase.rpc(fn, args)
     setBusy(false)
     if (err) { setError(err.message); return false }
-    await fetchAll(); onChanged()
+    await fetchAll(); await onChanged()
     return true
   }
 
@@ -102,7 +102,11 @@ export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
       p_items: rows.filter((r) => r.asBuiltQty > 0).map((r) => ({ activity_id: r.activity.id, qty: r.asBuiltQty })),
     })
 
-  const submit = () => call('submit_as_built', { p_work_order_id: workOrder.id })
+  // submit_as_built validates the SAVED items — persist the displayed
+  // (pre-filled from progress) draft first so the first Submit click works.
+  const submit = async () => {
+    if (await save()) await call('submit_as_built', { p_work_order_id: workOrder.id })
+  }
 
   const decide = (approved: boolean) =>
     call('decide_as_built', {
@@ -141,7 +145,7 @@ export function AsBuiltPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
           {t('workOrders:asBuilt.approvedBy', { approver: asBuilt?.client_approver, date: formatDate(asBuilt?.client_approval_date) })}
         </p>
       )}
-      {loading ? <p className="text-sm text-gray-400">{t('common:messages.loading')}</p> : (
+      {loading ? <PanelLoading /> : (
         <div className="table-container">
           <table className="table">
             <thead>

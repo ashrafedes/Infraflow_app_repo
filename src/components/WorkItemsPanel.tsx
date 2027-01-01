@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert } from '@/components/ui'
+import { Alert, PanelLoading } from '@/components/ui'
 import { formatMoney, formatNumber } from '@/lib/utils'
 import type { Activity, WorkOrderItem } from '@/types'
 
 interface WorkItemsPanelProps {
   workOrderId: string
   projectId: string
-  onChange?: () => void
+  onChange?: () => void | Promise<void>
 }
 
 /** Work items (بنود) of a WO, picked from the project BOQ and priced at its unified price. */
@@ -54,7 +54,7 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
     if (err) setError(err.message)
     await load()
     setBusy(false)
-    if (!err) onChange?.()
+    if (!err) await onChange?.()
     return !err
   }
 
@@ -86,7 +86,7 @@ export function WorkItemsPanel({ workOrderId, projectId, onChange }: WorkItemsPa
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
       {loading ? (
-        <p className="py-3 text-sm text-gray-400">{t('common:messages.loading')}</p>
+        <PanelLoading />
       ) : items.length === 0 ? (
         <p className="py-3 text-sm text-gray-500">{t('workOrders:items.empty')}</p>
       ) : (

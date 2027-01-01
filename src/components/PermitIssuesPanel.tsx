@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert } from '@/components/ui'
+import { Alert, PanelLoading } from '@/components/ui'
 import { AttachmentList } from '@/components/AttachmentList'
 import { formatDate } from '@/lib/utils'
 import type { PermitIssue, PermitIssueType } from '@/types'
@@ -86,7 +86,7 @@ export function PermitIssuesPanel({ permitId, onChanged }: { permitId: string; o
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
       {loading ? (
-        <p className="py-2 text-sm text-gray-400">{t('common:messages.loading')}</p>
+        <PanelLoading />
       ) : issues.length === 0 ? (
         <p className="py-2 text-sm text-gray-500">{t('permits:issues.empty')}</p>
       ) : (

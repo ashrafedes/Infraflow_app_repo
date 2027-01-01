@@ -21,7 +21,7 @@ interface WorkOrderStatusPanelProps {
   workOrderId: string
   status: WorkOrderStatus
   assigned: boolean
-  onChanged: () => void
+  onChanged: () => void | Promise<void>
 }
 
 /** Lifecycle stepper (حالة العمل) with transitions and who/when/old→new history. */
@@ -66,10 +66,12 @@ export function WorkOrderStatusPanel({ workOrderId, status: rawStatus, assigned,
     const { error: err } = await supabase.rpc('change_work_order_status', {
       p_work_order_id: workOrderId, p_to: to, p_reason: why ?? null,
     })
-    setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setBusy(false); return }
     setPending(null); setReason('')
-    onChanged()
+    // Keep busy until the parent has re-fetched so the stepper never shows
+    // the pre-transition state.
+    await onChanged()
+    setBusy(false)
   }
 
   // The stepper shows the unassigned step in front of the lifecycle

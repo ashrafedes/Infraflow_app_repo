@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { X, Lock } from 'lucide-react'
+import { X, Lock, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useFeature } from '@/lib/entitlements'
 
@@ -121,6 +121,17 @@ export function LoadingSpinner({ message }: { message?: string }) {
     <div className="flex h-64 items-center justify-center">
       <div className="text-gray-500">{msg}</div>
     </div>
+  )
+}
+
+/** Inline section-level loading indicator (spinner + localised label). */
+export function PanelLoading() {
+  const { t } = useTranslation()
+  return (
+    <p className="flex items-center gap-2 py-2 text-sm text-gray-400">
+      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      <span>{t('common:messages.loading')}</span>
+    </p>
   )
 }
 

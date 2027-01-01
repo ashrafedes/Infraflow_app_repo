@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { FileText } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
-import { Alert } from '@/components/ui'
+import { Alert, PanelLoading } from '@/components/ui'
 import { formatDate, formatMoney } from '@/lib/utils'
 import type { AsBuilt, Invoice, WorkOrder } from '@/types'
 
@@ -15,7 +15,7 @@ const CAN_BILL = new Set(['company_admin', 'project_manager', 'project_control']
  * the project's unified client prices. Issuing moves the WO to under_billing;
  * Mark Billed moves it to billed.
  */
-export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void }) {
+export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: WorkOrder; refresh?: number; onChanged?: () => void | Promise<void> }) {
   const { t } = useTranslation(['workOrders', 'common'])
   const { profile } = useAuth()
   const canBill = CAN_BILL.has(profile?.role ?? '')
@@ -42,20 +42,20 @@ export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
   const issueBill = async () => {
     setBusy(true); setError(null)
     const { error: err } = await supabase.rpc('issue_bill', { p_work_order_id: workOrder.id })
-    setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setBusy(false); return }
     await load()
-    onChanged?.()
+    await onChanged?.()
+    setBusy(false)
   }
 
   const markBilled = async () => {
     if (!invoice) return
     setBusy(true); setError(null)
     const { error: err } = await supabase.rpc('mark_billed', { p_invoice_id: invoice.id })
-    setBusy(false)
-    if (err) { setError(err.message); return }
+    if (err) { setError(err.message); setBusy(false); return }
     await load()
-    onChanged?.()
+    await onChanged?.()
+    setBusy(false)
   }
 
   const approved = asBuilt?.status === 'approved'
@@ -67,7 +67,7 @@ export function BillingPanel({ workOrder, refresh, onChanged }: { workOrder: Wor
       {error && <div className="mb-3"><Alert type="error" message={error} /></div>}
 
       {loading ? (
-        <p className="text-sm text-gray-400">{t('common:messages.loading')}</p>
+        <PanelLoading />
       ) : invoice ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
